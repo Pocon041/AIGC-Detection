@@ -6,12 +6,17 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .ipynb_checkpoints/
+.coverage
+htmlcov/
 
 # Virtual environments
 .venv/
 venv/
 env/
 ENV/
+.env
+.env.*
+!.env.example
 
 # Editor and OS files
 .idea/
@@ -30,12 +35,17 @@ Thumbs.db
 /logs/
 /tmp/
 /temp/
+/experiments/
+/results/
+/tensorboard/
 
 # Local datasets and generated manifests
 /data/
 /datasets/
 /raw_data/
 /autodl-tmp/
+/dataset/
+/downloads/
 manifests/*.csv
 manifests/*.json
 manifests/*.jsonl
@@ -62,6 +72,7 @@ references/*.PDF
 *.log
 *.out
 *.err
+*_results.json
 *.png
 *.jpg
 *.jpeg
@@ -69,3 +80,8 @@ references/*.PDF
 *.bmp
 *.tif
 *.tiff
+
+# Build and packaging artifacts
+/build/
+/dist/
+*.egg-info/
