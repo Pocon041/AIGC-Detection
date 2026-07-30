@@ -1,0 +1,57 @@
+{
+  "name": "V3 Conditional Residual Whiteness real-only geometry",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260802,
+  "parent_predictor": {
+    "protocol": "csd_full_v3_protocol.json",
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "data": {
+    "split_manifest": "outputs/csd_d0_real_gate/split_manifest.json",
+    "reference_split": "white",
+    "conformal_calibration_split": "calibration",
+    "reference_count": 128,
+    "calibration_count": 128,
+    "fake_images_must_not_be_read": true
+  },
+  "input": {
+    "resolution": 256,
+    "evaluation_border": 32,
+    "wavelet": "inherit D0 sym4 normalized SWT levels 1-3 H/V/D"
+  },
+  "features": {
+    "bias": "mean(r)",
+    "log_energy": "log(mean(r^2)+1e-8)",
+    "centered_normalized_lags": [[1,0],[0,1],[1,1],[1,-1],[2,0],[0,2],[2,2],[2,-2]],
+    "feature_order": ["bias","log_energy","corr_1_0","corr_0_1","corr_1_1","corr_1_-1","corr_2_0","corr_0_2","corr_2_2","corr_2_-2"]
+  },
+  "branches": {
+    "conditional": "r=(H-mu(L))/s(L)",
+    "unconditional": "r0=(H-mu0)/s0",
+    "reference_fitted_separately": true
+  },
+  "scores": {
+    "T_BE": "equal subband mean of 2D robust Mahalanobis scores",
+    "T_BEC": "equal subband mean of 10D robust Mahalanobis scores",
+    "robust_center": "per-feature median on white real",
+    "robust_scale": "1.4826*MAD on white real",
+    "mad_floor": 1e-6,
+    "covariance": "LedoitWolf on robust-standardized white-real features",
+    "higher_is_more_anomalous": true,
+    "direction_flip_allowed": false
+  },
+  "real_only_gate": {
+    "all_values_finite": true,
+    "mad_floor_count_zero": true,
+    "minimum_covariance_eigenvalue_above_zero": true,
+    "fake_test_authorized_only_if_all": true
+  },
+  "conformal": {
+    "score": "pre-fixed scalar T",
+    "tie_operator": ">=",
+    "external_source_coverage_claim": false
+  }
+}

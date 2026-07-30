@@ -1,0 +1,58 @@
+{
+  "name": "V3 Conditional Predictability Gap disjoint confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260804,
+  "parent_predictor": {
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "split_manifest": "outputs/csd_d0_real_gate/split_manifest.json",
+    "real_reference": "white",
+    "real_calibration": "calibration",
+    "exclude_manifest": "outputs/crw_v3_fake_test/fake_test_manifest.json",
+    "confirmation_real_directory": "imagenet_ai_0419_biggan/val/nature",
+    "confirmation_count": 128,
+    "fake_per_generator": 128,
+    "selection": "eligible, exclude every prior CRW-test path, seeded shuffle, first n",
+    "input_condition": "native",
+    "role": "disjoint confirmation; GenImage codec/source confounded"
+  },
+  "dataset_to_generator": {
+    "imagenet_ai_0419_vqdm": "vqdm",
+    "imagenet_ai_0424_sdv5": "sdv5",
+    "imagenet_ai_0424_wukong": "wukong",
+    "imagenet_ai_0508_adm": "adm",
+    "imagenet_glide": "glide",
+    "imagenet_midjourney": "midjourney"
+  },
+  "primary_generators": ["sdv5", "wukong", "adm"],
+  "secondary_generators": ["vqdm", "glide", "midjourney"],
+  "features": {
+    "GM": ["log((MSE_cond+1e-8)/(MSE_uncond+1e-8))"],
+    "GMN": ["log((MSE_cond+1e-8)/(MSE_uncond+1e-8))", "NLL_cond-NLL_uncond"],
+    "fit_per_subband": true,
+    "real_center": "median",
+    "real_scale": "1.4826*MAD",
+    "mad_floor": 1e-6,
+    "covariance": "LedoitWolf",
+    "image_pooling": "equal mean of subband Mahalanobis scores",
+    "higher_is_more_anomalous": true,
+    "direction_flip_allowed": false
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "primary_score": "T_GMN",
+    "ablation_score": "T_GM",
+    "primary_macro_generators": ["sdv5", "wukong", "adm"]
+  },
+  "go": {
+    "macro_auc_lower_ci_above_0.5": true,
+    "minimum_two_primary_generator_auc_above_0.6": true,
+    "leave_one_subband_out_macro_auc_above_0.5_required": 7,
+    "genimage_tiny_alone_can_authorize_d1": false
+  }
+}

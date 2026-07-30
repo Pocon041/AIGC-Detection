@@ -1,0 +1,96 @@
+{
+  "name": "Mechanism operator bank V1",
+  "version": "0.1-development",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261201,
+  "objective": "Test a fixed open-world architecture with two complementary scalar experts: P3 for complete-generation conditional spectral shifts and D2b for aligned reconstruction residual shifts. Normalize each expert only with previously registered real calibration sources and combine evidence without target labels or target-domain routing.",
+  "parents": {
+    "p3_protocol": "cise_p3_protocol.json",
+    "p3_protocol_sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc",
+    "p3_metrics": "outputs/cise_p3_dev/metrics.json",
+    "p3_metrics_sha256": "61b5f0c21a9a3a8c7f4a6863709667e46392305fc6f15d957121746992a456a5",
+    "p3_real_scores": "outputs/cise_p3_dev/real_only_scores.csv",
+    "p3_real_scores_sha256": "ab879228d9490c31e7d35c2491dc8ed94efa77801f64a3a7575292d14daa51f3",
+    "p3_genimage_scores": "outputs/cise_p3_dev/genimage_development_scores.csv",
+    "p3_genimage_scores_sha256": "c8c0acf0c80c8bcd2e38c6d0ad66ee03e1acd6352eed322c3b5dfd77830ee47a",
+    "p3_dda_scores": "outputs/cise_p3_dev/dda_development_scores.csv",
+    "p3_dda_scores_sha256": "09f657a2e7792c3cf25a91cd411c3c6f5c81c0de5e64ac8477ea5e6c23dc5bd5",
+    "p3_chameleon_scores": "outputs/cise_p3_dev/chameleon_development_scores.csv",
+    "p3_chameleon_scores_sha256": "10103670cf0a5ec9c68ddb49652c14b3349b2d79097fe122be21975c679a978d",
+    "d2b_protocol": "crpt_d2b_protocol.json",
+    "d2b_protocol_sha256": "74696016974c91362efe5ca3191b5431da4560a711d1c06cb26dd1d93c52cb4d",
+    "d2b_metrics": "outputs/crpt_d2b/metrics.json",
+    "d2b_metrics_sha256": "2130642c84d76993751738d29ad292f0632c618ab2236d203085513ba35bb437",
+    "d2b_model": "outputs/crpt_d2b/d2b_model.npz",
+    "d2b_model_sha256": "dcd93202aeb33f9e08e696a606e80762bebb51e3a199ebd9acb9ac44f22f63cd",
+    "d2b_genimage_scores": "outputs/crpt_d2b_genimage/scores.csv",
+    "d2b_genimage_scores_sha256": "bcaee811d5963b8c731ba9dd5a12ea31956205c1c3ff7bbc2dff7161a64935cb",
+    "d2b_dda_scores": "outputs/crpt_d2b/confirmation_scores.csv",
+    "d2b_dda_scores_sha256": "d9f044fadd6793e253a4de9487ce994517f9d93bd9c0a9b5d080fef8fd5f765d",
+    "d2b_chameleon_scores": "outputs/crpt_d2b_chameleon/scores.csv",
+    "d2b_chameleon_scores_sha256": "e611cf10bfaed1aebeaa912b2f457150104b6e5ae749f1a56e34b3c0d25067af",
+    "detailed_feature_code": "cyclo_pilot/detailed_pivot.py",
+    "detailed_feature_code_sha256": "4ac8c1640a7ca78313b7af8f4f953466979bf93ed6416f988c8d9f755485d329"
+  },
+  "experts": {
+    "complete_generation": {
+      "name": "P3",
+      "raw_score": "S_P3",
+      "model_refit": false
+    },
+    "aligned_reconstruction": {
+      "name": "D2b",
+      "raw_score": "D2b_logit",
+      "model_refit": false
+    }
+  },
+  "calibration": {
+    "sources": [
+      "imagenet",
+      "lsun",
+      "coco_train"
+    ],
+    "role": "threshold_calibration",
+    "count_per_source": 128,
+    "fake_images_used": 0,
+    "target_domain_real_images_used": 0,
+    "expert_source_p_value": "(1 + number of same-source calibration scores >= test score) / (n + 1)",
+    "expert_real_union_p_value": "maximum p-value across registered real sources",
+    "reason": "Treat an input as compatible with an expert's normal class if it resembles any registered real source."
+  },
+  "fusion": {
+    "formula": "p_bank = min(1, 2 * min(p_P3, p_D2b))",
+    "score": "T_bank = -log(p_bank)",
+    "method": "Bonferroni union of two pre-fixed experts",
+    "learned_fusion_parameters": 0,
+    "target_domain_routing": false,
+    "threshold": "p_bank < 0.05",
+    "ties": ">="
+  },
+  "development": {
+    "common_path_required": true,
+    "datasets": [
+      "GenImage development",
+      "DDA confirmation reused as bank development",
+      "old Chameleon development"
+    ],
+    "gates": {
+      "heldout_real_overall_fpr_at_most": 0.05,
+      "heldout_real_each_source_fpr_at_most": 0.10,
+      "genimage_auroc_at_least": 0.75,
+      "dda_auroc_at_least": 0.57,
+      "chameleon_auroc_at_least": 0.62,
+      "minimum_environment_auroc_strictly_above_best_single_expert_minimum": true
+    }
+  },
+  "claim_boundary": {
+    "allowed": "Development evidence about whether real-calibrated expert union improves the worst environment without learned target routing",
+    "not_allowed": [
+      "independent confirmation",
+      "conformal coverage under arbitrary external shift",
+      "universal detection",
+      "causal Nyquist attribution"
+    ]
+  }
+}

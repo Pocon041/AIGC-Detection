@@ -1,0 +1,66 @@
+{
+  "name": "LSUN-target-normal CPG independent test",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260810,
+  "parent_predictor": {
+    "protocol": "csd_full_v3_lsun_protocol.json",
+    "checkpoint": "outputs/csd_full_v3_lsun_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "619895fa9691bab8ee7cc2d391f50a7b3b36d8e06f37318adae457bc9feea121",
+    "metrics": "outputs/csd_full_v3_lsun_real/metrics.json",
+    "metrics_sha256": "a1ebae2f52190706488edb17f85e8b975b14c5021ce9c53a5dbf6a55e86d131b",
+    "split_manifest": "outputs/csd_full_v3_lsun_real/split_manifest.json",
+    "split_manifest_sha256": "27b99e798a7a012d7890e518ec1088e6b8baa9a33258fca299541fadff5fcace"
+  },
+  "data": {
+    "reference_split": "white",
+    "reference_count": 128,
+    "calibration_split": "calibration",
+    "calibration_count": 128,
+    "test_real": "D:\\DIRE\\data\\test\\lsun_bedroom\\real",
+    "test_fake": "D:\\DIRE\\data\\test\\lsun_bedroom\\adm",
+    "test_count_per_label": 128,
+    "selection": "eligible native >=256, seeded shuffle, first n",
+    "test_was_not_used_by_external_val_experiment": true,
+    "pairing": "selected real JPEG histories assigned to selected ADM images by frozen shuffled index"
+  },
+  "conditions": {
+    "native": {
+      "real": "native center crop",
+      "fake": "native center crop"
+    },
+    "history_matched_q75": {
+      "real": "center crop then JPEG quality 75 subsampling 4:2:0",
+      "fake": "simulate paired real qtables, subsampling and crop-grid phase, then JPEG quality 75 subsampling 4:2:0"
+    }
+  },
+  "features": {
+    "primary_score": "T_GM",
+    "secondary_score": "T_GMN",
+    "GM": ["log((MSE_cond+1e-8)/(MSE_uncond+1e-8))"],
+    "GMN": ["log((MSE_cond+1e-8)/(MSE_uncond+1e-8))", "NLL_cond-NLL_uncond"],
+    "reference_fitted_separately_for_native_and_q75": true,
+    "real_center": "median",
+    "real_scale": "1.4826*MAD",
+    "mad_floor": 1e-6,
+    "covariance": "LedoitWolf",
+    "direction_flip_allowed": false
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "paired_condition_bootstrap": true,
+    "noninferiority_margin_auc": 0.05
+  },
+  "go": {
+    "history_matched_T_GM_auc_lower_ci_above_0.5": true,
+    "history_matched_T_GM_auc_point_above_0.6": true,
+    "leave_one_subband_out_T_GM_auc_above_0.5_required": 7,
+    "history_minus_native_T_GM_auc_lower_ci_above_negative_0.05": true,
+    "all_required": true
+  },
+  "claim_boundary": {
+    "allowed_if_pass": "CPG operator works after target-normal LSUN adaptation on an independent LSUN-bedroom/ADM test",
+    "not_allowed": "zero-shot universal detection"
+  }
+}

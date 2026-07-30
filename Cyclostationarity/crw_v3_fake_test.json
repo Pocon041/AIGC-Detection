@@ -1,0 +1,56 @@
+{
+  "name": "V3 Conditional Residual Whiteness GenImage-Tiny sensitivity",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260803,
+  "parent_real_geometry": {
+    "protocol_sha256": "1b9b422ac4daa249977847c36228bec4bf749a1ea203442bb039008c493550dd",
+    "metrics_sha256": "b5dbe3baff5862c337894e0aefcefd2aa06bffd3ce98168ad009fae92c9278a5",
+    "references_sha256": "b58209d95d73a4e5e07fd152ada19806839494dedfc30a7e53e06e0371a450a7",
+    "calibration_reference_sha256": "71e06a4435f0e70317ee6e0c6a541be0bd75e0c8663dd0913ef71de945266b46"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "real_test_source": "frozen_split_manifest.test_real",
+    "fake_split": "val/ai",
+    "fake_per_generator": 128,
+    "input_condition": "native",
+    "selection": "eligible_then_seeded_shuffle_then_first_n",
+    "role": "exploratory sensitivity due to known codec/source confounding"
+  },
+  "dataset_to_generator": {
+    "imagenet_ai_0419_vqdm": "vqdm",
+    "imagenet_ai_0424_sdv5": "sdv5",
+    "imagenet_ai_0424_wukong": "wukong",
+    "imagenet_ai_0508_adm": "adm",
+    "imagenet_glide": "glide",
+    "imagenet_midjourney": "midjourney"
+  },
+  "primary_generators": ["sdv5", "wukong", "adm"],
+  "secondary_generators": ["vqdm", "glide", "midjourney"],
+  "scores": {
+    "primary": "conditional_T_BEC",
+    "conditional_ablation": "conditional_T_BE",
+    "unconditional_control": "unconditional_T_BEC",
+    "higher_is_more_anomalous": true,
+    "direction_flip_allowed": false
+  },
+  "statistics": {
+    "macro_unit": "generator",
+    "bootstrap_replicates": 5000,
+    "confidence": 0.95,
+    "delta_conditional": "MacroAUC(conditional_T_BEC)-MacroAUC(unconditional_T_BEC)",
+    "delta_correlation": "MacroAUC(conditional_T_BEC)-MacroAUC(conditional_T_BE)"
+  },
+  "go": {
+    "delta_conditional_lower_ci_above_zero": true,
+    "delta_correlation_lower_ci_above_zero": true,
+    "minimum_primary_generators_with_both_point_deltas_positive": 2,
+    "leave_one_subband_out_positive_required": 7,
+    "genimage_tiny_alone_can_authorize_d1": false
+  },
+  "feasibility_exclusions": {
+    "biggan": "native val/ai images are 128x128; no upsampling allowed"
+  }
+}

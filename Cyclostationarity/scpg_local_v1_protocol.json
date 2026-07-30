@@ -1,0 +1,65 @@
+{
+  "name": "Local Conditional Prediction Gain distribution pilot",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "status": "second-stage exploratory extension after global SCPG-v2 validation was read",
+  "seed": 20260812,
+  "parent": {
+    "protocol": "scpg_v2_genimage_protocol.json",
+    "protocol_sha256": "ecbe7eff0772f22ab676dce8fdc3b854bbfbf9f07c6c260ea4c6c6666cab782e",
+    "manifest": "outputs/scpg_v2_genimage/manifest.json",
+    "manifest_sha256": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+    "global_train_features": "outputs/scpg_v2_genimage/train_features.csv",
+    "global_train_features_sha256": "da92b02e0f74f3953d4c7bab57e6bd20d6da8a0ddbd4b552952572b1257f9357",
+    "global_validation_features": "outputs/scpg_v2_genimage/validation_scores.csv",
+    "global_validation_features_sha256": "f6252747c749b68de2caf53bbd6c40e1d58e4a8bcfee12619a3cb17956dffdf2",
+    "global_frozen_model": "outputs/scpg_v2_genimage/frozen_model.json",
+    "global_frozen_model_sha256": "9500caadd3999bbfc3a7b0f7505e5d03fdcdbf6b75dba7a61ab7c836bcaf4158",
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "local_features": {
+    "evaluation_interior": "192x192 after the frozen 32-pixel border exclusion",
+    "patch_sizes": [
+      16,
+      32
+    ],
+    "patch_gain": "log((patch MSE_cond + 1e-8)/(patch MSE_uncond + 1e-8))",
+    "statistics_per_subband_patch_size": [
+      "q10",
+      "q50",
+      "q90",
+      "IQR"
+    ],
+    "subbands": 9
+  },
+  "candidate_families": [
+    "local16",
+    "local32",
+    "local_both",
+    "global_local16",
+    "global_local32",
+    "global_local_both"
+  ],
+  "classifier": {
+    "type": "L2 logistic regression",
+    "C": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "scaling": "median and 1.4826*MAD fitted on real fit only, floor 1e-3",
+    "sample_weighting": "50% real and 50% equally divided over fake generators"
+  },
+  "selection_and_fit": "identical train-only leave-one-generator-out, 192/64 final fit/calibration and fixed threshold scheme as SCPG-v2",
+  "primary_endpoint": "six-generator validation Macro-AUROC",
+  "claim_boundary": {
+    "allowed": "exploratory evidence that local conditional-gain distributions improve the already-read GenImage validation sources",
+    "not_allowed": [
+      "pristine independent confirmation",
+      "external generalization",
+      "causal multirate attribution"
+    ]
+  }
+}

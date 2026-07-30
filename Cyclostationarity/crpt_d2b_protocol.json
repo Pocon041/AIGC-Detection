@@ -1,0 +1,98 @@
+{
+  "name": "CRPT-D2b fixed detailed-residual sample-scaling confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20260902,
+  "objective": "Test whether the unchanged 99-dimensional detailed residual representation and fixed L2 logistic direction become stable when aligned-reconstruction training content increases from 256 to 512 paired COCO identities.",
+  "parent": {
+    "d1_protocol": "crpt_d1_protocol.json",
+    "d1_protocol_sha256": "3a0ee775335a7c9b3387378bf609606e978fe7adee8a97bfa3fba29640c14b0c",
+    "d1_dda_manifest": "outputs/crpt_d1_dda/manifest.json",
+    "d1_dda_manifest_sha256": "8483d3e1011d53629be218361643a5a38b639ce7d7150e7284ac8d7069bdf888",
+    "d2_development_metrics": "outputs/crpt_d2_detailed_dev/metrics.json",
+    "d2_development_metrics_sha256": "57d34ea56861d2e531f29c5b9da62bb6ac88a127558668b7069619f2b6ef68ea",
+    "d2_development_scores": "outputs/crpt_d2_detailed_dev/development_scores.csv",
+    "d2_development_scores_sha256": "a4fd306e95b4211918ad92d8cdf1498f377ee99a6eab99ccc0a2da1ff28229be",
+    "d2_development_model": "outputs/crpt_d2_detailed_dev/detailed_linear_model.npz",
+    "d2_development_model_sha256": "c6bee412280f8b0872542c0812fe62b53a7e7c6a416355ab5aa0b99b5c8e451c",
+    "d2_genimage_metrics": "outputs/crpt_d2_detailed_genimage/metrics.json",
+    "d2_genimage_metrics_sha256": "6ef3084d05c84095a2800612680a7f7c1ab0cd6ad75ea1feb72a66aece9c4bc0",
+    "detailed_feature_code": "cyclo_pilot/detailed_pivot.py",
+    "detailed_feature_code_sha256": "4ac8c1640a7ca78313b7af8f4f953466979bf93ed6416f988c8d9f755485d329"
+  },
+  "data": {
+    "coco_val_real_root": "D:\\COCO\\val2017",
+    "dda_coco_root": "D:\\DDA-COCO\\DDA-COCO",
+    "generators": [
+      "FLUX.1",
+      "sd-vae-ft-ema",
+      "sd-vae-ft-mse",
+      "sdxl-vae",
+      "stable-diffusion-2-1",
+      "stable-diffusion-3.5-large"
+    ],
+    "existing_development_pair_count": 256,
+    "new_augmentation_train_pair_count": 256,
+    "new_confirmation_pair_count": 256,
+    "selection": "score-blind seeded filename-paired sample excluding all 256 D1 development names",
+    "content_group": "COCO filename; all seven real/fake variants of a filename remain in one split"
+  },
+  "representation": {
+    "input_resolution": 256,
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip",
+    "predictor_and_swt": "unchanged from CRPT D1",
+    "residual_clip": 8.0,
+    "feature_count": 99,
+    "per_subband_features": [
+      "mean",
+      "log_energy",
+      "skewness",
+      "excess_kurtosis",
+      "spatial_whiteness",
+      "low_frequency_dependence"
+    ],
+    "joint_features": "upper triangle of the 9x9 trace-normalized residual covariance",
+    "feature_selection": false
+  },
+  "model": {
+    "family": "L2 logistic regression",
+    "standardization": "training-split StandardScaler",
+    "C": 1.0,
+    "class_weight": "balanced",
+    "maximum_iterations": 2000,
+    "hyperparameter_search": false,
+    "training_pairs": "256 existing development pairs plus 256 new augmentation pairs",
+    "confirmation_pairs_used_in_training": 0
+  },
+  "confirmation": {
+    "primary_metric": "Macro-AUROC across six generators on 256 new paired identities",
+    "paired_bootstrap_replicates": 5000,
+    "gates": {
+      "macro_auc_above": 0.60,
+      "macro_auc_lower_ci_above": 0.55,
+      "at_least_generators_above_0.55": 4,
+      "minimum_generator_auc_above": 0.50
+    }
+  },
+  "genimage_mandatory_report": {
+    "source_protocol": "crpt_d1_protocol.json genimage_mandatory_report",
+    "metrics": [
+      "per-generator AUROC",
+      "Macro-AUROC",
+      "minimum generator AUROC"
+    ],
+    "fixed_threshold": "not authorized because D2b is a supervised ranking confirmation",
+    "development_status": true
+  },
+  "claim_boundary": {
+    "allowed": "Evidence for or against sample-size stabilization of the fixed D2 detailed representation and classifier on new DDA content, plus diagnostic GenImage transfer",
+    "not_allowed": [
+      "claiming D2 original gate passed",
+      "fixed-threshold open-world deployment",
+      "using confirmation labels for feature or hyperparameter selection",
+      "causal Nyquist or U-Net attribution",
+      "independent GenImage confirmation"
+    ]
+  }
+}

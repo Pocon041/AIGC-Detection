@@ -1,0 +1,80 @@
+{
+  "version": "1.0",
+  "frozen_at": "2026-07-28",
+  "environment": "EIT",
+  "model": {
+    "repository": "stabilityai/sd-vae-ft-mse",
+    "revision": "31f26fdeee1355a5c34592e401dd41e45d25a493",
+    "local_path": "models/sd-vae-ft-mse",
+    "weight_sha256": "a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "source": "imagenet_ai_0419_biggan/train/nature",
+    "exclude_phase_b_mapping_latents": true,
+    "baseline_discovery_count": 24,
+    "intervention_test_count": 48,
+    "resolution": 256,
+    "border_crop": 16,
+    "seed": 20260728
+  },
+  "intervention": {
+    "location": "after_nearest_interpolation_before_upsampler_learned_conv",
+    "primary_stages": ["up_blocks.1", "up_blocks.2"],
+    "kernel": "separable_binomial_3x3",
+    "kernel_1d": [0.25, 0.5, 0.25],
+    "padding": "reflect",
+    "groups": "channels",
+    "unit_dc_gain": true,
+    "blend_candidates": [0.25, 0.5, 0.75, 1.0],
+    "selection": "largest_common_strength_passing_discovery_quality",
+    "discovery_min_median_psnr_db": 30.0,
+    "discovery_max_median_lpips": 0.05
+  },
+  "primary_hypotheses": {
+    "up1": {
+      "stage": "up_blocks.1",
+      "target": ["sep16_anti", "sep16_y"],
+      "control": ["sep14_anti", "sep18_anti", "sep14_y", "sep18_y"]
+    },
+    "up2": {
+      "stage": "up_blocks.2",
+      "target": ["sep16_y"],
+      "control": ["sep14_y", "sep18_y"]
+    }
+  },
+  "normalization": {
+    "unit": "frequency_feature",
+    "center": "baseline_discovery_median",
+    "scale": "1.4826_baseline_discovery_mad",
+    "aggregate_after_normalization": "arithmetic_mean"
+  },
+  "output_psd_control": {
+    "filter": "same_reflect_depthwise_binomial_blend_on_baseline_output",
+    "blend_grid": [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 1.0],
+    "fit_set": "baseline_discovery_only",
+    "objective": "minimum_robust_standardized_six_dimensional_psd_delta_mse"
+  },
+  "statistics": {
+    "primary_estimand": "median_delta_selectivity",
+    "alternative": "greater_than_zero",
+    "bootstrap_replicates": 5000,
+    "sign_flip_replicates": 10000,
+    "multiple_testing": "Holm_over_two_primary_hypotheses",
+    "seed": 20260728
+  },
+  "go": {
+    "holm_alpha": 0.05,
+    "bootstrap_lower_bound_gt_zero": true,
+    "positive_latent_fraction_min": 0.6,
+    "test_median_psnr_db_min": 30.0,
+    "test_median_lpips_max": 0.05,
+    "stage_minus_psd_control_bootstrap_lower_bound_gt_zero": true
+  },
+  "secondary_only": [
+    "sep32_y",
+    "up_blocks.3_block_output",
+    "all_upsamplers"
+  ],
+  "locked": true
+}

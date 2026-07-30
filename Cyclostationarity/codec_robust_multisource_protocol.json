@@ -1,0 +1,75 @@
+{
+  "name": "Codec-robust multi-source visual expert R1",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261223,
+  "objective": "Improve codec-controlled Web transfer by extending R0 with one old labeled Web environment while preserving GenImage evidence through equal-probability environment/class sampling and paired codec consistency.",
+  "parent": {
+    "training_code": "train_codec_robust_multisource.py",
+    "training_code_sha256": "58ae66b6ffcfee74bdd6c20178dc46c2660131f6e21c1159244aba1d7e3f9fdf",
+    "r0_protocol": "codec_robust_resnet_protocol.json",
+    "r0_protocol_sha256": "c25859e9cdac6a6c13f58773ccd9442deebec1ba68f1e0f4a26a33751403cc6c",
+    "r0_checkpoint": "outputs/codec_robust_resnet/codec_robust_resnet.pt",
+    "r0_checkpoint_sha256": "1620724e6886025b4df675aadf923d909b27c63b56966655c8f66c4004591248",
+    "r0_train_manifest": "outputs/codec_robust_resnet/train_manifest.json",
+    "r0_train_manifest_sha256": "2a3ba2cb7ee2c5fb032eec3388c0d813ea39555c089696e209048becc4985ba5",
+    "old_web_scores": "outputs/operator_bank_v1/chameleon_scores.csv",
+    "old_web_scores_sha256": "e9f55b5421d44e8f885c476cb0d31841f0f1f753fc8061530889d857ddedc33e"
+  },
+  "data": {
+    "genimage": "all 3432 R0 training rows: 1716 real and 1716 fake",
+    "web_source": "old Chameleon development block only",
+    "web_count_per_label": 384,
+    "web_total": 768,
+    "selection": "SHA256(seed|lowercase path), first 384 separately for real and fake",
+    "later_chameleon_blocks_used_in_training": 0
+  },
+  "sampling": {
+    "groups": [
+      "gen_real",
+      "gen_fake",
+      "web_real",
+      "web_fake"
+    ],
+    "method": "WeightedRandomSampler with equal expected probability per group",
+    "replacement": true,
+    "samples_per_epoch": 4200
+  },
+  "views_and_loss": {
+    "unchanged_from_R0": true,
+    "fixed_view": "common JPEG Q75 RGB",
+    "random_view": "random crop, resampling and JPEG quality",
+    "classification": "two-view mean cross entropy",
+    "consistency": "symmetric KL",
+    "consistency_weight": 0.5
+  },
+  "training": {
+    "initialization": "R0",
+    "frozen": "stem, layer1 and all BatchNorm",
+    "optimizer": "AdamW",
+    "backbone_lr": 2e-06,
+    "head_lr": 2e-05,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 2,
+    "early_stopping": false,
+    "consistency_weight": 0.5,
+    "validation_images_used": 0
+  },
+  "development_gate": {
+    "genimage_q75_auroc_at_least": 0.85,
+    "p3_block_q75_auroc_at_least": 0.70,
+    "p5_block_q75_auroc_at_least": 0.70,
+    "failure_action": "do not create another new confirmation block"
+  },
+  "claim_boundary": {
+    "allowed": "Development evidence about multi-source codec-robust visual training",
+    "not_allowed": [
+      "zero-shot Chameleon",
+      "universal source generalization",
+      "independent confirmation before another excluded block",
+      "solving reconstruction manipulation"
+    ]
+  }
+}

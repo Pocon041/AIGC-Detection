@@ -1,0 +1,69 @@
+{
+  "name": "Conditional Spectral Dispersion D0 GenImage-Tiny fake test",
+  "version": "1.1",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "parent_protocol_sha256": "33817a47e5a447a9bea0b26ef8cc1a35c9a86ce0ded804cc5f3ea9714f3d5c96",
+  "geometry_reference_sha256": "8f211a364dee2175a6d75c37ce8cdf4802fa1dc3d3b993048347ea0995bcb110",
+  "calibration_reference_sha256": "7b0000b8acc7f9990d8f7c03accfbd076a867f0b027e0dca3f2e2d0c4acb8149",
+  "whitening_matrices_sha256": "7790155c316ba1b04872247a8f21b3a008c0fd85a5711f55b10b758aca440505",
+  "predictor_checkpoint_sha256": "bb1012d5bde1bfee042cb079a9c6e2bc85d50f821fc8cacb04f874f80879e6f3",
+  "seed": 20260729,
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "real_test_source": "frozen_split_manifest.test_real",
+    "fake_split": "val/ai",
+    "fake_per_generator": 128,
+    "input_condition": "native",
+    "selection": "eligible_then_seeded_shuffle_then_first_n",
+    "role": "sensitivity_only_due_to_uncontrolled_codec_history"
+  },
+  "dataset_to_generator": {
+    "imagenet_ai_0419_vqdm": "vqdm",
+    "imagenet_ai_0424_sdv5": "sdv5",
+    "imagenet_ai_0424_wukong": "wukong",
+    "imagenet_ai_0508_adm": "adm",
+    "imagenet_glide": "glide",
+    "imagenet_midjourney": "midjourney"
+  },
+  "primary_generators": ["sdv5", "wukong", "adm"],
+  "secondary_generators": ["vqdm", "glide", "midjourney"],
+  "feasibility_exclusions": {
+    "biggan": {
+      "reason": "all val/ai images are 128x128 but the frozen input requires a native no-resize 256x256 crop",
+      "excluded_before_any_fake_score_was_computed": true,
+      "allow_upsampling": false
+    }
+  },
+  "scores": {
+    "conditional_primary": ["T_BE", "T_BEQ"],
+    "unconditional_control": ["T_BEQ"],
+    "higher_is_more_anomalous": true,
+    "allow_direction_flip": false,
+    "conformal_tie_operator": ">="
+  },
+  "statistics": {
+    "macro_unit": "generator",
+    "bootstrap_unit": "real_image_and_fake_image_within_generator",
+    "paired_hierarchical_bootstrap_replicates": 5000,
+    "confidence": 0.95,
+    "primary_conditional_increment": "MacroAUC(conditional_T_BEQ)-MacroAUC(unconditional_T_BEQ)",
+    "primary_shape_increment": "MacroAUC(conditional_T_BEQ)-MacroAUC(conditional_T_BE)"
+  },
+  "single_subband_audit": {
+    "method": "leave_one_subband_out_recompute_equal_mean_pool",
+    "required_positive_conditional_increments": 9,
+    "required_positive_shape_increments": 9
+  },
+  "statistical_go": {
+    "conditional_increment_ci95_lower_above_zero": true,
+    "shape_increment_ci95_lower_above_zero": true,
+    "minimum_primary_generators_with_both_point_increments_positive": 2,
+    "leave_one_subband_out_rule_required": true
+  },
+  "d1_authorization": {
+    "controlled_codec_core_data_required": true,
+    "light_processing_stability_required": true,
+    "genimage_tiny_alone_can_authorize": false
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "name": "SCPG-v4 1K-real predictor paired GenImage expansion",
+  "version": "4.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260822,
+  "objective": "Test whether increasing real-only conditional-predictor training from 128 to 1000 images improves the frozen signed conditional-gain detector on exactly the same GenImage samples.",
+  "parent": {
+    "checkpoint": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "predictor_metrics": "outputs/csd_full_v4_imagenet_1k/metrics.json",
+    "predictor_metrics_sha256": "3a17e06d3b5beab5ba63f792b63c2edea377101bcfaa8a34f35bf280de2700bf",
+    "predictor_split": "outputs/csd_full_v4_imagenet_1k/split_manifest.json",
+    "predictor_split_sha256": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33",
+    "detector_manifest": "outputs/scpg_v2_genimage/manifest.json",
+    "detector_manifest_sha256": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+    "d0_protocol": "d0_protocol_v1.json",
+    "d0_protocol_sha256": "33817a47e5a447a9bea0b26ef8cc1a35c9a86ce0ded804cc5f3ea9714f3d5c96",
+    "old_expert_scores": "outputs/scpg_experts_v1/validation_scores.csv",
+    "old_expert_scores_sha256": "f4d558e55d96fc6e1a896584eaab0d4a6c98cca9eed06e38c7f1d8a39bb4a844",
+    "old_expert_metrics": "outputs/scpg_experts_v1/metrics.json",
+    "old_expert_metrics_sha256": "81a5da4523bd33348d09097857953b5a00c98283e959bfba15811aba0e582eac"
+  },
+  "data": {
+    "generators": [
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ],
+    "train_real": 256,
+    "train_fake_per_generator": 256,
+    "validation_real": 128,
+    "validation_fake_per_generator": 128,
+    "sample_policy": "reuse the exact SCPG-v2 manifest for a paired predictor comparison",
+    "predictor_detector_real_overlap_required": 0,
+    "validation_first_read_rule": "extract validation features only after references, train-only candidate selection, final fits, thresholds, and frozen_model.json have been written"
+  },
+  "preprocessing": {
+    "input_resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip"
+  },
+  "reference": {
+    "fit_split": "white",
+    "fit_count": 128,
+    "calibration_split": "calibration",
+    "calibration_count": 128,
+    "fit_on_real_only": true,
+    "feature_families": {
+      "GM": 1,
+      "GMN": 2
+    },
+    "mad_floor": 1e-06
+  },
+  "global_detector": {
+    "candidate_models": {
+      "lda_shrinkage": {
+        "feature_families": [
+          "gm",
+          "gmn",
+          "gmnq"
+        ],
+        "alpha": [
+          0.75,
+          0.9,
+          0.97
+        ]
+      },
+      "logistic_l2": {
+        "feature_families": [
+          "gm",
+          "gmn",
+          "gmnq"
+        ],
+        "C": [
+          0.01,
+          0.1,
+          1.0
+        ]
+      }
+    },
+    "selection": "identical SCPG-v2 leave-one-generator-out train-only selection",
+    "fit_count": 192,
+    "calibration_count": 64
+  },
+  "expert_detector": {
+    "feature_family": "gm",
+    "C": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "aggregators": [
+      "mean",
+      "max",
+      "top2_mean",
+      "logmeanexp_t0.5",
+      "logmeanexp_t1.0",
+      "logmeanexp_t2.0"
+    ],
+    "expert_weight": [
+      0.5,
+      0.75,
+      1.0
+    ],
+    "selection": "identical expert-v1 leave-one-generator-out train-only selection",
+    "fit_count": 192,
+    "calibration_count": 64
+  },
+  "primary_endpoint": {
+    "score": "SCPG_experts",
+    "metric": "six-generator Macro-AUROC",
+    "paired_bootstrap_replicates": 5000,
+    "comparison": "new 1000-real predictor minus old 128-real predictor on identical validation paths",
+    "success": "paired delta 95% lower confidence bound above zero",
+    "promising": "point delta above zero but confidence interval includes zero",
+    "no_improvement": "point delta at or below zero"
+  },
+  "secondary_endpoints": [
+    "global supervised SCPG score",
+    "T_GM",
+    "T_GMN",
+    "per-generator AUROC",
+    "macro average precision",
+    "macro balanced accuracy"
+  ],
+  "claim_boundary": {
+    "allowed": "paired developmental GenImage comparison isolating real-only predictor sample size under the fixed sample manifest and detector search spaces",
+    "not_allowed": [
+      "independent confirmation",
+      "zero-shot source generalization",
+      "causal Nyquist attribution",
+      "performance on BigGAN"
+    ]
+  }
+}

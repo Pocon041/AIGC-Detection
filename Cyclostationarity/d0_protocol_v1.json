@@ -1,0 +1,141 @@
+{
+  "name": "Conditional Spectral Dispersion D0",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "environment": {
+    "conda": "EIT",
+    "python": "3.13.2",
+    "torch": "2.7.0+cu126",
+    "pywavelets": "1.8.0",
+    "scikit_learn": "1.6.1",
+    "base_git_commit": "428deda978d8f366713b06cfccf469e71fe68e52"
+  },
+  "seed": 20260729,
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "canonical_real_source": "imagenet_ai_0419_biggan",
+    "pred_train_count": 256,
+    "pred_validation_count": 64,
+    "white_count": 128,
+    "calibration_count": 128,
+    "test_real_count": 128,
+    "split_policy": "within_source_group_disjoint",
+    "parent_disjoint": true,
+    "transform_group_disjoint": true,
+    "input_resolution": 256,
+    "spatial_operation": "center_crop_without_resize",
+    "reject_if_short_side_below": 256,
+    "genimage_role": "sensitivity_only_due_to_codec_history"
+  },
+  "color": {
+    "decoded_transfer": "gamma_coded_sRGB",
+    "range": [0.0, 1.0],
+    "luma_formula": "0.299*R + 0.587*G + 0.114*B"
+  },
+  "wavelet": {
+    "library": "pywt.swt2",
+    "transform": "SWT",
+    "family": "sym4",
+    "levels": 3,
+    "orientations": ["H", "V", "D"],
+    "normalization": true,
+    "trim_approx": false,
+    "boundary_mode": "periodization_implicit_in_pywt_swt2",
+    "excluded_border_pixels": 32
+  },
+  "patch": {
+    "high_size": 4,
+    "stride": 4,
+    "low_context_size": 16,
+    "dimension": 16,
+    "max_positions_per_image_subband": 64,
+    "position_selection": "deterministic_evenly_spaced_valid_grid"
+  },
+  "predictor": {
+    "architecture": "shared_small_cnn_with_9_subband_embedding",
+    "input_channels": 1,
+    "conv_channels": [16, 32, 64],
+    "embedding_dimension": 8,
+    "hidden_dimension": 64,
+    "output_mean_dimension": 16,
+    "output_scale_dimension": 16,
+    "scale_parameterization": "softplus(raw_scale)+s_min",
+    "scale_head_bias_init": -3.0,
+    "s_min": 0.0001,
+    "loss": "full_diagonal_gaussian_nll_with_log_scale_and_log_2pi",
+    "loss_precision": "float32",
+    "model_precision": "float32",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 512,
+    "max_epochs": 12,
+    "early_stopping_metric": "real_validation_image_mean_nll",
+    "early_stopping_patience": 3,
+    "num_workers": 0
+  },
+  "predictor_gate": {
+    "inference_unit": "image",
+    "bootstrap_replicates": 5000,
+    "confidence": 0.95,
+    "nll_delta": "conditional_minus_unconditional",
+    "nll_upper_ci_below_zero": true,
+    "mean_mse_gain": "unconditional_minus_conditional",
+    "mean_mse_gain_above_zero": true,
+    "failure_label": "Conditional operator not established"
+  },
+  "whitening": {
+    "source": "white_real_only",
+    "ridge": 0.0001,
+    "eigendecomposition_precision": "float64"
+  },
+  "covariance": {
+    "center_within_image": true,
+    "trace_preserving_shrinkage": true,
+    "rho": 0.1,
+    "m_floor": 1e-08,
+    "shape_invalid_contribution": 0.0,
+    "fixed_pool_denominator": 9,
+    "real_per_subband_invalid_rate_fail": 0.05,
+    "real_overall_invalid_rate_fail": 0.01,
+    "spatial_block_sizes_patch_grid": [2, 4, 8],
+    "spatial_block_bootstrap_replicates": 200,
+    "spatial_block_audit_images": 16
+  },
+  "normalization": {
+    "source": "white_real_only",
+    "center": "median",
+    "scale": "1.4826*MAD",
+    "mad_floor": 1e-06
+  },
+  "shape_regression": {
+    "model": "HuberRegressor",
+    "per_subband": true,
+    "features": ["bias", "scale"],
+    "epsilon": 1.35,
+    "alpha": 0.0,
+    "max_iter": 1000
+  },
+  "scores": {
+    "subband_count": 9,
+    "pooling": "equal_mean_of_squared_real_standardized_values",
+    "be": "B+E",
+    "beq": "B+E+Q",
+    "conformal_tie_operator": ">=",
+    "auroc_uses_raw_scalar_T": true
+  },
+  "external_validation": {
+    "zero_shot_internal_calibration_has_coverage_guarantee": false,
+    "recalibrated_requires_disjoint_external_cal_and_external_test": true
+  },
+  "primary_generators": ["sdv5", "wukong", "adm"],
+  "secondary_generators": ["biggan", "vqdm", "glide", "midjourney"],
+  "go": {
+    "paired_hierarchical_bootstrap_replicates": 5000,
+    "macro_auc_conditional_increment_lower_ci_above_zero": true,
+    "macro_auc_shape_increment_lower_ci_above_zero": true,
+    "minimum_consistent_preregistered_generator_families": 2,
+    "controlled_codec_core_data_required_for_d1": true
+  }
+}

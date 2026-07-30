@@ -1,0 +1,109 @@
+{
+  "name": "CISE-P3 content-conditioned local spectral innovation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261103,
+  "objective": "Remove content-dependent spectral variation by predicting patch-level high-frequency distribution statistics from low-frequency patch context on real images, then combine the resulting conditional innovation expert with the frozen CISE-P1 tail expert through a fixed smooth maximum.",
+  "parent": {
+    "conditional_operator_code": "cyclo_pilot/conditional_spectral.py",
+    "conditional_operator_code_sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f",
+    "codec_code": "cyclo_pilot/codec_match.py",
+    "codec_code_sha256": "4ea83f8fbaef39af1b9fd7e39ec7c76ad88b890464a2aa0585c9b27fba7c24a9",
+    "real_metadata": "outputs/cise_p2_dev/real_only_features.csv",
+    "real_metadata_sha256": "0c802bc0595363243582bfaa5a8661ccfb2dc8718899bfe1f53d231264cf50ce",
+    "genimage_train_metadata": "outputs/cise_p2_dev/genimage_train_features.csv",
+    "genimage_train_metadata_sha256": "5b8b3e9f3c5382a3a7cc8e495dac02584df834e5ca80ee156e5bfab7186f0ad4",
+    "genimage_development_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "genimage_development_metadata_sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa",
+    "dda_development_metadata": "outputs/cise_p2_dev/dda_development_features.csv",
+    "dda_development_metadata_sha256": "aa5ef5f9fe25043303d11745c670fc758ffa2be900277af0ae8edd78800d1610",
+    "chameleon_development_metadata": "outputs/cise_p2_dev/chameleon_development_features.csv",
+    "chameleon_development_metadata_sha256": "fc86c67cc8b0142d4511176da4872dd13b85ff32fb9b3fb54d951a5f35e5d65d",
+    "p1_real_scores": "outputs/cise_p1/real_scores.csv",
+    "p1_real_scores_sha256": "6da64098aacc705af822f18c04e798faf02b7c0c85ceccc50b83ae71ecdd1964",
+    "p1_genimage_scores": "outputs/cise_p1/genimage_scores.csv",
+    "p1_genimage_scores_sha256": "e93e26759825c3e77f69c63271289b09103a0d4314552adaab524d8a387eb833",
+    "p1_dda_scores": "outputs/cise_p1/dda_scores.csv",
+    "p1_dda_scores_sha256": "c99578283ab494570de1947b696ff0d87510260aeedcc0666ce0d3170db1f888",
+    "p1_chameleon_development_scores": "outputs/cise_p1/chameleon_development_scores.csv",
+    "p1_chameleon_development_scores_sha256": "4b9f6fe0427b094fadf644f66f5e5cc354295d496ac6795c58fce29c473e778f"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "common JPEG quality 75 with 4:2:0 subsampling",
+    "patch_size": 16,
+    "patch_stride": 16,
+    "patch_count": 256
+  },
+  "conditional_predictor": {
+    "training_images": "reference_fit real images only: 128 ImageNet, 128 LSUN, 128 COCO-train",
+    "context_dimension": 19,
+    "context": "patch mean, log standard deviation, normalized signed 4x4 low-frequency DCT coefficients excluding DC, mid-to-low log energy, gradient anisotropy",
+    "target_dimension": 5,
+    "targets": [
+      "tail-minus-mid log energy",
+      "ultratail-minus-mid log energy",
+      "high-frequency energy-fraction logit",
+      "normalized high-frequency entropy",
+      "top-10-percent high-frequency concentration"
+    ],
+    "architecture": "MLP 19-64-64-5 with SiLU activations",
+    "loss": "SmoothL1 on robust-standardized targets",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 4096,
+    "epochs": 20,
+    "early_stopping": false,
+    "fake_images_used": 0,
+    "mixed_precision": false
+  },
+  "predictor_gate": {
+    "validation_images": "threshold_calibration real images only",
+    "unconditional_baseline": "zero in reference-real robust target coordinates",
+    "mean_mse_relative_improvement_at_least": 0.05,
+    "targets_improved_at_least": 4,
+    "failure_action": "stop before reading any fake development score and report conditional predictor not established"
+  },
+  "conditional_innovation": {
+    "standardized_residual": "target robust z minus predicted conditional mean, centered and MAD-scaled on reference-real residuals",
+    "image_feature_count": 45,
+    "image_features": "six marginal statistics for each of five residual coordinates, five spatial neighbor autocorrelations, and ten cross-target residual correlations",
+    "stable_coordinate_rule": "real source median shift at most 1 MAD, identical nonzero fake-minus-real direction for all six GenImage training generators, minimum absolute robust effect at least 0.1",
+    "coordinate_weight": "consistent sign times min(minimum absolute robust effect,1), L1 normalized",
+    "classifier_fit": false
+  },
+  "score": {
+    "S_condlocal": "reference-real robust-standardized stable conditional-innovation projection",
+    "S_tail": "unchanged frozen CISE-P1 spectral-tail expert",
+    "S_P3": "logaddexp(S_condlocal,S_tail)-log(2)",
+    "interpretation": "fixed beta=1 smooth maximum, allowing either mechanism to supply evidence without target-domain routing",
+    "fusion_search": false,
+    "threshold": "maximum source-specific 95th higher quantile on threshold-calibration real images",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10
+  },
+  "development_requirements": {
+    "genimage_macro_auroc_at_least": 0.77,
+    "genimage_minimum_generator_auroc_at_least": 0.65,
+    "chameleon_development_auroc_at_least": 0.63,
+    "dda": "mandatory report without a gate"
+  },
+  "boundaries": {
+    "p2_is_frozen_no_go": true,
+    "cise_p1_confirmation_images_used": 0,
+    "development_results_may_not_change": [
+      "token definitions",
+      "predictor architecture or optimization",
+      "predictor gate",
+      "stable coordinate rule",
+      "smooth-max formula",
+      "threshold or development gates"
+    ],
+    "next_step_if_pass": "freeze all model parameters and select another score-blind Chameleon holdout excluding every prior manifest"
+  }
+}

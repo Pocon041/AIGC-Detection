@@ -1,0 +1,80 @@
+{
+  "name": "Frozen SCPG-v4 Chameleon zero-shot evaluation",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260824,
+  "objective": "Measure aggregate external-domain discrimination of the frozen GenImage-developed SCPG-v4 operator on Chameleon without fake-domain fitting, direction flips, or threshold tuning.",
+  "parent": {
+    "checkpoint": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "references": "outputs/scpg_v4_1k_genimage/references.npz",
+    "references_sha256": "4a688ed4f33b97de7f86be5df9b5804c4b6658927eea071ce91db1bfb3b17d3a",
+    "frozen_model": "outputs/scpg_v4_1k_genimage/frozen_model.json",
+    "frozen_model_sha256": "9add162c9bd36b61052267a5556d80cf1157e746ea527b31fbd5c577bea77e44",
+    "d0_protocol": "d0_protocol_v1.json",
+    "d0_protocol_sha256": "33817a47e5a447a9bea0b26ef8cc1a35c9a86ce0ded804cc5f3ea9714f3d5c96"
+  },
+  "data": {
+    "root": "D:\\Chameleon\\test",
+    "real_directory": "0_real",
+    "fake_directory": "1_fake",
+    "external_real_calibration_count": 256,
+    "zero_shot_real_test_count": 512,
+    "zero_shot_fake_test_count": 512,
+    "input_resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "eligibility": "successfully decoded image with width and height at least 256",
+    "selection": "sort paths, seeded shuffle within label, reject exact-content duplicates and exact-content overlap with frozen GenImage predictor/detector manifests, then take fixed prefix before score extraction",
+    "prior_manifests": {
+      "outputs/csd_full_v4_imagenet_1k/split_manifest.json": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33",
+      "outputs/scpg_v2_genimage/manifest.json": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+      "outputs/scpg_v4_genimage_confirmation/manifest.json": "3209f6a4e420a22bed926fe0c223a62e4700ba9f751e856b647f33fb50c3f6c0"
+    },
+    "known_limitation": "Chameleon provides binary labels only; generator/source-stratified Macro-AUROC cannot be computed and dataset provenance overlap beyond exact file identity cannot be excluded."
+  },
+  "preprocessing": {
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip",
+    "native_view_used": false,
+    "predictor_reference_refit": false
+  },
+  "primary_endpoint": {
+    "score": "frozen SCPG_global GMNQ",
+    "metric": "aggregate AUROC on 512 external real and 512 external fake test images",
+    "bootstrap_replicates": 5000,
+    "bootstrap_unit": "stratified image resampling with paired score comparisons",
+    "direction_flip_allowed": false,
+    "model_refit_allowed": false,
+    "test_threshold_change_allowed": false
+  },
+  "gates": {
+    "external_signal": "AUROC 95% lower confidence bound above 0.5",
+    "useful_signal": "AUROC 95% lower confidence bound above 0.65",
+    "conditional_increment": "paired 95% lower confidence bound of SCPG_global minus T_GM above zero",
+    "frozen_threshold_operational": "balanced accuracy at the untouched GenImage threshold above 0.55"
+  },
+  "external_recalibration_companion": {
+    "uses_fake_images": false,
+    "real_calibration_count": 256,
+    "conformal_tie_operator": ">=",
+    "alpha": 0.05,
+    "purpose": "Report target-domain empirical FPR and TPR after a small normal-only calibration set; this is separate from the zero-shot primary result."
+  },
+  "secondary_endpoints": [
+    "average precision",
+    "balanced accuracy at frozen GenImage threshold",
+    "T_GM and T_GMN AUROC",
+    "paired SCPG_global minus T_GM AUROC",
+    "real-only conformal FPR and fake TPR at alpha 0.05"
+  ],
+  "claim_boundary": {
+    "allowed": "aggregate binary zero-shot performance on the sampled Chameleon test directories under frozen Q75 preprocessing",
+    "not_allowed": [
+      "generator-macro generalization",
+      "performance on all Chameleon images",
+      "conformal coverage under zero-shot source shift",
+      "causal Nyquist attribution",
+      "absence of semantic or curation confounding"
+    ]
+  }
+}

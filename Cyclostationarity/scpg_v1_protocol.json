@@ -1,0 +1,112 @@
+{
+  "name": "Signed Conditional Prediction Gain holdout validation",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "status": "second-stage validation after exploratory signed-geometry screening",
+  "seed": 20260731,
+  "parent": {
+    "signed_geometry_metrics": "outputs/cpg_signed_geometry/metrics.json",
+    "signed_geometry_metrics_sha256": "a4069a1673d7cfdea2e91e3e9bdf28bd471b1001b9af8ebcf580ff21d710e234",
+    "signed_geometry_features": "outputs/cpg_signed_geometry/signed_features.csv",
+    "signed_geometry_features_sha256": "3ef5f5ca22d9bf94ed68721137e06ffe5cc272027eb69307837d6ce9dcd5dee0",
+    "genimage_manifest": "outputs/cpg_codec_v1/manifest.json",
+    "genimage_manifest_sha256": "07f8c1cecd4de4092c1c38412503a169c663c4f95a99486b2eb1034237975e63",
+    "lsun_manifest": "outputs/cpg_lsun_target_v1/manifest.json",
+    "lsun_manifest_sha256": "96d85442d384eab7fb0f094ba344ebafc8738213f64584c65f5fce97df7db11c",
+    "chameleon_manifest": "outputs/cpg_chameleon_zeroshot_v1/manifest.json",
+    "chameleon_manifest_sha256": "003f95c48ec8a40caa8ffde0cd3462e4bdbc94d9b07f68197d68aa6b13b79b89",
+    "references": "outputs/cpg_codec_v1/references.npz",
+    "references_sha256": "1f142667d73b6cbcbd1069deb6f676fcdb53f45e6dc5a7ca033477711a4101a9",
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "score": {
+    "name": "SCPG",
+    "subband_order": [
+      "j1_D",
+      "j1_H",
+      "j1_V",
+      "j2_D",
+      "j2_H",
+      "j2_V",
+      "j3_D",
+      "j3_H",
+      "j3_V"
+    ],
+    "direction": [
+      0.568125477466002,
+      -0.031009573786721624,
+      -0.06050135750640936,
+      0.8051487419102261,
+      -0.03818412988651939,
+      -0.08730175472151681,
+      0.11833303917291184,
+      0.00042952368465664563,
+      -0.0355586912683069
+    ],
+    "definition": "dot(direction, signed standardized GM gains under frozen q75 ImageNet geometry)",
+    "higher_is_more_fake": true,
+    "direction_flip_allowed": false,
+    "clipping_or_winsorization": false,
+    "preprocessing": "center crop 256, common JPEG Q75 4:2:0 roundtrip"
+  },
+  "discovery": {
+    "generators": [
+      "sdv5",
+      "wukong",
+      "adm"
+    ],
+    "indices_per_label": "[0,64)",
+    "direction_estimator": "unit-normalized mean of the three generator-specific fake-minus-real mean vectors",
+    "external_screening_already_seen": "first 64 LSUN and first 64 Chameleon per label; therefore this is not a pristine first-look confirmation"
+  },
+  "validation": {
+    "primary_generator_holdout": {
+      "generators": [
+        "sdv5",
+        "wukong",
+        "adm"
+      ],
+      "indices_per_label": "[64,96)"
+    },
+    "unseen_genimage_generators": {
+      "generators": [
+        "vqdm",
+        "glide",
+        "midjourney"
+      ],
+      "indices_per_label": "[0,64)"
+    },
+    "lsun_adm": {
+      "indices_per_label": "[64,128)"
+    },
+    "chameleon": {
+      "indices_per_label": "[64,192)"
+    },
+    "overlap_with_direction_estimation": false
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "primary_endpoint": "macro AUROC across vqdm, glide, midjourney, lsun_adm and chameleon",
+    "bootstrap_unit": "image within label and source; macro average across fixed sources"
+  },
+  "go": {
+    "external_macro_auc_lower_ci_above_0.5": true,
+    "at_least_four_of_five_external_source_aucs_above_0.5": true,
+    "lsun_adm_auc_above_0.5": true,
+    "chameleon_auc_above_0.5": true,
+    "at_least_two_of_three_primary_generator_holdout_aucs_above_0.5": true,
+    "all_required": true
+  },
+  "claim_boundary": {
+    "allowed_if_pass": "a signed conditional-gain direction estimated on three GenImage generators transfers in rank to the frozen holdout sources",
+    "not_allowed": [
+      "zero-shot because fake labels were used to estimate the direction",
+      "independent confirmation because source-level exploratory screening preceded this split",
+      "universal generation mechanism",
+      "causal attribution to Nyquist loss or U-Net resampling"
+    ],
+    "next_if_pass": "freeze an independent-source SCPG confirmation and separately identify the direction with paired decoder interventions"
+  }
+}

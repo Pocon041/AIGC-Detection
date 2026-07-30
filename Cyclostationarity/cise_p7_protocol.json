@@ -1,0 +1,71 @@
+{
+  "name": "CISE-P7 spatial-context conditional innovation",
+  "version": "0.1-development",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261127,
+  "objective": "Isolate whether P3 is limited by its independent-patch MLP. Keep the P3 token definitions, target definitions, residual image features, fake-direction selection, P1 tail branch, and smooth-max fusion, while replacing only the conditional predictor with a same-resolution spatial grid network.",
+  "parent": {
+    "p3_protocol": "cise_p3_protocol.json",
+    "p3_protocol_sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc",
+    "conditional_operator_code": "cyclo_pilot/conditional_spectral.py",
+    "conditional_operator_code_sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "common JPEG quality 75 with 4:2:0 subsampling",
+    "patch_size": 16,
+    "patch_stride": 16,
+    "grid_size": 16,
+    "excluded_grid_border": 2,
+    "scored_grid_size": 12,
+    "reason_for_border_exclusion": "Do not let reflection padding or crop boundaries become detector evidence."
+  },
+  "conditional_predictor": {
+    "input": "19 P3 low-frequency context channels on the complete 16x16 patch grid",
+    "output": "the unchanged five P3 high-frequency distribution targets on the same grid",
+    "architecture": "1x1 19-to-64 stem, three same-resolution residual blocks each with two reflect-padded 3x3 convolutions, 1x1 64-to-5 head",
+    "resampling_layers": 0,
+    "normalization_layers": 0,
+    "receptive_field": "13x13 patches before the 1x1 head",
+    "loss_region": "interior 12x12 patches only",
+    "loss": "SmoothL1 on robust-standardized targets",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size_images": 32,
+    "epochs": 20,
+    "fake_images_used": 0,
+    "mixed_precision": false
+  },
+  "predictor_gate": {
+    "validation": "threshold-calibration real images only, interior patches only",
+    "unconditional_baseline": "zero in reference-real robust target coordinates",
+    "mean_mse_relative_improvement_at_least": 0.05,
+    "targets_improved_at_least": 4
+  },
+  "downstream_isolation": {
+    "image_residual_feature_definitions_changed": false,
+    "projection_rule_changed": false,
+    "tail_expert_changed": false,
+    "fusion_changed": false,
+    "threshold_rule_changed": false
+  },
+  "development_requirements": {
+    "real_heldout_overall_fpr_at_most": 0.05,
+    "real_heldout_each_source_fpr_at_most": 0.10,
+    "genimage_macro_auroc_at_least": 0.7839457194010416,
+    "genimage_minimum_generator_auroc_at_least": 0.65,
+    "chameleon_development_auroc_at_least": 0.6915054321289062,
+    "paired_improvement_requirement": "P7 must exceed P3 on at least two of GenImage Macro-AUROC, GenImage minimum-generator AUROC, and old Chameleon AUROC; DDA is mandatory report."
+  },
+  "claim_boundary": {
+    "allowed": "Development evidence for or against spatial low-frequency context as a structural improvement to P3",
+    "not_allowed": [
+      "independent confirmation",
+      "causal Nyquist attribution",
+      "universal open-world generalization",
+      "claiming the predictor reconstructs pixel-level high frequency"
+    ]
+  }
+}

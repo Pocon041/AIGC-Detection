@@ -1,0 +1,41 @@
+{
+  "name": "Chameleon CPG approximate first-JPEG-history sensitivity",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "status": "post-primary exploratory mechanism sensitivity; not preregistered confirmation",
+  "seed": 20260730,
+  "parent": {
+    "protocol": "cpg_chameleon_zeroshot_v1_protocol.json",
+    "protocol_sha256": "ae3a90d0b15ebd5b62a1dd7a125e5984b11b8f0feaaaced152b0f7607a3fe634",
+    "manifest": "outputs/cpg_chameleon_zeroshot_v1/manifest.json",
+    "manifest_sha256": "003f95c48ec8a40caa8ffde0cd3462e4bdbc94d9b07f68197d68aa6b13b79b89",
+    "metrics": "outputs/cpg_chameleon_zeroshot_v1/metrics.json",
+    "metrics_sha256": "296b0d22ba8a5908ece965bcca52b4538f8fda2fbb052fbeaab8fbffe5786ccd",
+    "scores": "outputs/cpg_chameleon_zeroshot_v1/scores.csv",
+    "scores_sha256": "ae2e229dd69587f107b7b1b28baaa49292bd5f2d5bfabe7aae054c2d77e145b6",
+    "references": "outputs/cpg_codec_v1/references.npz",
+    "references_sha256": "1f142667d73b6cbcbd1069deb6f676fcdb53f45e6dc5a7ca033477711a4101a9",
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "intervention": {
+    "real": "reuse frozen common_q75 scores",
+    "fake": "decode center crop; simulate paired real qtables, subsampling and crop-grid phase; then JPEG Q75 4:2:0",
+    "pairing": "same frozen pair_index in the prior manifest",
+    "geometry": "frozen q75 ImageNet-real reference",
+    "calibration": "frozen q75 ImageNet-real calibration",
+    "direction_flip_allowed": false
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "primary_score": "T_GM",
+    "comparison": "history_matched_q75 minus common_q75 AUROC",
+    "noninferiority_margin_auc": 0.05
+  },
+  "interpretation": {
+    "survives_if": "history-matched T_GM lower CI >0.5 and delta lower CI >-0.05",
+    "allowed": "the pooled separation is not removed by this approximate first-JPEG-history simulation",
+    "not_allowed": "codec independence, generator-stratified transfer, universality, or causal U-Net attribution"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "Frozen CISE-P3 CIFAKE extreme-resolution zero-shot stress test",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261220,
+  "objective": "Measure whether the frozen P3 ranking and fixed threshold survive a completely unseen 32x32 real/fake source after the unchanged 256x256 common-Q75 preprocessing.",
+  "parent": {
+    "p3_protocol": "cise_p3_protocol.json",
+    "p3_protocol_sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc",
+    "p3_development_metrics": "outputs/cise_p3_dev/metrics.json",
+    "p3_development_metrics_sha256": "61b5f0c21a9a3a8c7f4a6863709667e46392305fc6f15d957121746992a456a5",
+    "p3_conditional_predictor": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "p3_conditional_predictor_sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888",
+    "p3_projection": "outputs/cise_p3_dev/projection.npz",
+    "p3_projection_sha256": "c7085a911fb36397cd82eb7809068a26e9b70ab3722e13cb3d0da106babce799",
+    "p1_protocol": "cise_p1_protocol.json",
+    "p1_protocol_sha256": "f471ee04a658e2af0884f10f917cf860eae00259e73a96b11cf34b35b7a80373",
+    "p1_metrics": "outputs/cise_p1/metrics.json",
+    "p1_metrics_sha256": "885c6327ca9a429f181cec1e443bd6748a8ebbaaf5c6696f6249abcceff3ec30",
+    "p1_model": "outputs/cise_p1/model.npz",
+    "p1_model_sha256": "b3fe4110152193a5ba21cdafff693f4e371883a33eb315292e05c8580d295b72"
+  },
+  "data": {
+    "root": "D:\\CIFAKE\\test",
+    "real_directory": "REAL",
+    "fake_directory": "FAKE",
+    "observed_source_resolution": [32, 32],
+    "available_real": 10000,
+    "available_fake": 10000,
+    "selected_real": 1000,
+    "selected_fake": 1000,
+    "minimum_width": 32,
+    "minimum_height": 32,
+    "selection": "score-blind seeded shuffle with readability and content-hash deduplication"
+  },
+  "preprocessing": {
+    "unchanged_from_p3": true,
+    "model_resolution": 256,
+    "consequence": "32x32 images are upsampled to 256x256 before the common JPEG Q75 view; interpolation is part of this stress environment"
+  },
+  "evaluation": {
+    "primary_score": "S_P3",
+    "fixed_threshold": 2.396394793408888,
+    "bootstrap_replicates": 5000,
+    "stress_gates": {
+      "auroc_above": 0.55,
+      "auroc_lower_ci_above": 0.52,
+      "fixed_threshold_real_fpr_below": 0.25
+    }
+  },
+  "claim_boundary": {
+    "allowed": "evidence about P3 robustness to an unseen CIFAKE 32x32 source and severe resolution interpolation",
+    "not_allowed": [
+      "treating CIFAKE as natural-resolution open-world validation",
+      "attributing success or failure only to generator artifacts rather than resolution and interpolation",
+      "using CIFAKE labels to change P3",
+      "claiming generator-macro performance because CIFAKE has no generator metadata"
+    ]
+  }
+}

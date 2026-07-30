@@ -1,0 +1,89 @@
+{
+  "name": "CPG codec-history matched confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260807,
+  "parent_predictor": {
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "split_manifest": "outputs/csd_d0_real_gate/split_manifest.json",
+    "exclude_manifests": [
+      "outputs/crw_v3_fake_test/fake_test_manifest.json",
+      "outputs/cpg_v1_holdout/confirmation_manifest.json"
+    ],
+    "reference_split": "white",
+    "reference_count": 128,
+    "calibration_split": "calibration",
+    "calibration_count": 128,
+    "real_split": "val/nature",
+    "fake_split": "val/ai",
+    "per_label_per_generator": 96,
+    "selection": "eligible native >=256, exclude prior test paths, seeded shuffle, first n",
+    "real_jpeg_eligibility": "JPEG, RGB, quantization tables available, EXIF orientation 1, supported subsampling",
+    "pairing": "selected real and fake are paired by frozen shuffled index"
+  },
+  "dataset_to_generator": {
+    "imagenet_ai_0419_vqdm": "vqdm",
+    "imagenet_ai_0424_sdv5": "sdv5",
+    "imagenet_ai_0424_wukong": "wukong",
+    "imagenet_ai_0508_adm": "adm",
+    "imagenet_glide": "glide",
+    "imagenet_midjourney": "midjourney"
+  },
+  "primary_generators": ["sdv5", "wukong", "adm"],
+  "secondary_generators": ["vqdm", "glide", "midjourney"],
+  "conditions": {
+    "native": {
+      "real": "native center crop",
+      "fake": "native center crop",
+      "role": "same-path reference, still JPEG-vs-PNG confounded"
+    },
+    "symmetric_q75": {
+      "real": "center crop then JPEG quality 75 subsampling 4:2:0",
+      "fake": "center crop then JPEG quality 75 subsampling 4:2:0",
+      "role": "common-output recompression control"
+    },
+    "history_matched_q75": {
+      "real": "center crop then JPEG quality 75 subsampling 4:2:0",
+      "fake": "simulate paired real original qtables, subsampling and crop-grid phase, then JPEG quality 75 subsampling 4:2:0",
+      "role": "primary approximate JPEG-history matching intervention"
+    }
+  },
+  "features": {
+    "primary_score": "T_GM",
+    "secondary_score": "T_GMN",
+    "GM": ["log((MSE_cond+1e-8)/(MSE_uncond+1e-8))"],
+    "GMN": ["log((MSE_cond+1e-8)/(MSE_uncond+1e-8))", "NLL_cond-NLL_uncond"],
+    "reference_fitted_separately_for_native_and_q75": true,
+    "real_center": "median",
+    "real_scale": "1.4826*MAD",
+    "mad_floor": 1e-6,
+    "covariance": "LedoitWolf",
+    "image_pooling": "equal mean of subband Mahalanobis scores",
+    "higher_is_more_anomalous": true,
+    "direction_flip_allowed": false
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "macro_unit": "generator",
+    "primary_condition": "history_matched_q75",
+    "native_comparator": "native",
+    "noninferiority_margin_auc": 0.05,
+    "paired_bootstrap": "same real and fake path resampling across conditions"
+  },
+  "go": {
+    "history_matched_T_GM_macro_auc_lower_ci_above_0.5": true,
+    "minimum_two_primary_generator_T_GM_auc_above_0.6": true,
+    "leave_one_subband_out_history_T_GM_macro_auc_above_0.5_required": 7,
+    "history_minus_native_T_GM_macro_auc_lower_ci_above_negative_0.05": true,
+    "genimage_tiny_alone_can_authorize_d1": false
+  },
+  "claim_boundary": {
+    "allowed": "robust to the specified approximate JPEG-history matching intervention",
+    "not_allowed": "all codec/source confounding has been eliminated"
+  }
+}

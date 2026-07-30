@@ -1,0 +1,82 @@
+{
+  "name": "CISE-P6 real-manifold union conformal geometry",
+  "version": "0.1-development",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261121,
+  "objective": "Test whether P3 cross-domain loss is caused mainly by its GenImage-directed signed projection. Keep the frozen P3 conditional predictor and 45 image residual statistics, but replace the fake-directed projection by a real-only union-of-source-manifolds anomaly geometry.",
+  "parent": {
+    "p3_protocol": "cise_p3_protocol.json",
+    "p3_protocol_sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc",
+    "p3_predictor": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "p3_predictor_sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888",
+    "conditional_operator_code": "cyclo_pilot/conditional_spectral.py",
+    "conditional_operator_code_sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f",
+    "real_features": "outputs/cise_p3_dev/real_only_features.csv",
+    "real_features_sha256": "5a51373e53db185135096ae8a98c4a630991336a6ebf40a8b6e8203c0e620b30",
+    "genimage_development_features": "outputs/cise_p3_dev/genimage_development_features.csv",
+    "genimage_development_features_sha256": "0f8e4fe1a913c57b7b4c8a3678c7b72082bfba7d87e00638a8ae2e0fb24e0bc2",
+    "dda_development_features": "outputs/cise_p3_dev/dda_development_features.csv",
+    "dda_development_features_sha256": "1c66876f70e3c33bee49d5d3cee6ccb5a94cd79057738f797cb93c1857fc3730",
+    "chameleon_development_features": "outputs/cise_p3_dev/chameleon_development_features.csv",
+    "chameleon_development_features_sha256": "426eef18288272dd7835d4922138e4599677a858c3eb3bb7778ad30c2d899de8"
+  },
+  "representation": {
+    "feature_count": 45,
+    "feature_groups": {
+      "marginal": "indices 0:30",
+      "spatial": "indices 30:35",
+      "cross_target": "indices 35:45"
+    },
+    "fake_images_used_to_fit_geometry": 0,
+    "conditional_predictor_refit": false
+  },
+  "real_manifolds": {
+    "sources": [
+      "imagenet",
+      "lsun",
+      "coco_train"
+    ],
+    "fit_role": "reference_fit",
+    "calibration_role": "threshold_calibration",
+    "fit_count_per_source": 128,
+    "calibration_count_per_source": 128,
+    "location": "coordinatewise median",
+    "scale": "1.4826 * coordinatewise MAD with floor 1e-6",
+    "standardized_clip": 8.0,
+    "covariance": "LedoitWolf separately for each source and feature group",
+    "distance": "squared Mahalanobis distance"
+  },
+  "score": {
+    "source_p_value": "(1 + number of same-source calibration distances >= test distance) / (n_source + 1)",
+    "real_union_group_p_value": "maximum source p-value; an image is normal if it resembles any registered real source",
+    "group_combination": "Bonferroni p = min(1, 3 * minimum of the three real-union group p-values)",
+    "primary_score": "T_P6 = -log(Bonferroni p)",
+    "ties": ">=",
+    "threshold": "p < 0.05, equivalently T_P6 > -log(0.05)",
+    "target_domain_recalibration": false
+  },
+  "development": {
+    "datasets": [
+      "GenImage development",
+      "DDA development",
+      "old Chameleon development"
+    ],
+    "prior_confirmation_sets": "audit-only after the primary development result; they cannot be called independent P6 confirmation",
+    "go": {
+      "heldout_real_overall_fpr_at_most": 0.05,
+      "heldout_real_each_source_fpr_at_most": 0.10,
+      "genimage_macro_auroc_at_least": 0.72,
+      "chameleon_development_auroc_at_least": 0.60
+    }
+  },
+  "claim_boundary": {
+    "allowed": "Development evidence about whether real-only anomaly geometry is more transferable than the P3 fake-directed signed projection",
+    "not_allowed": [
+      "independent confirmation",
+      "distribution-free FPR under arbitrary external source shift",
+      "causal attribution to U-Net sampling",
+      "claiming DDA reconstruction detection is solved"
+    ]
+  }
+}

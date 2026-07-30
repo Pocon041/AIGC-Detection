@@ -1,0 +1,88 @@
+{
+  "name": "CISE-P1 stable conditional projection confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20260904,
+  "objective": "Confirm whether a low-freedom score built only from cross-generator-consistent conditional innovation features and the analytic spectral tail retains useful performance on a new untouched Chameleon holdout while keeping decent GenImage performance.",
+  "parent": {
+    "p0_protocol": "cise_p0_protocol.json",
+    "p0_protocol_sha256": "e4f3d80e415dd2b46022b5fba076410984cb70029b5fb996e5eff2e0ba53f13b",
+    "p0_metrics": "outputs/cise_p0/metrics.json",
+    "p0_metrics_sha256": "c74461c4ae49c04c1cc0f96e45073c19fac4c0af59db0f2f4b382425050361b0",
+    "real_features": "outputs/cise_p0/real_only_features.csv",
+    "real_features_sha256": "25fe615a8d3641ba1cd5f0f87cd7858f5ee65af6073706da99bb08a20aa1a2a3",
+    "genimage_train_features": "outputs/cise_p0/genimage_train_features.csv",
+    "genimage_train_features_sha256": "9e2f655d661ac567280fcd321387041d32a99f88c85d4411be7047b1b48fe66e",
+    "genimage_development_features": "outputs/cise_p0/genimage_development_features.csv",
+    "genimage_development_features_sha256": "a14953a66d2ee1caa1252a272c9ba33cb2e2aeaf33ab011dd5c8933b9a85d19c",
+    "dda_development_features": "outputs/cise_p0/dda_development_features.csv",
+    "dda_development_features_sha256": "a33e7695d846648c59235f58730bb0052f504b5a9be5c68db1671f9f4e97850a",
+    "chameleon_development_features": "outputs/cise_p0/chameleon_development_features.csv",
+    "chameleon_development_features_sha256": "f2e6576e5c4add8b2bb201557b9761845666bbbbfd58355f096be965ce13dc47",
+    "operator_code": "cyclo_pilot/innovation_spectrum.py",
+    "operator_code_sha256": "8b22b7760291666fa3caa00a4fcab7866bdf4a71ca8241870b1b88d08d7f7f38"
+  },
+  "feature_projection": {
+    "candidate_features": "all 247 P0 features except the four raw spectrum features",
+    "real_source_stability": "maximum absolute source median shift across ImageNet, LSUN, and COCO-train at most 1.0 pooled-real MAD",
+    "generator_direction_consistency": "fake-minus-real median effect has exactly the same nonzero sign for all six GenImage training generators",
+    "minimum_effect": "minimum absolute robust median effect across the six GenImage training generators at least 0.1",
+    "weight": "consistent sign times min(minimum absolute robust effect,1.0), followed by L1 normalization",
+    "feature_count_is_determined_by_rule": true,
+    "fake_classifier_fit": false,
+    "dda_labels_used_for_projection": false,
+    "development_test_labels_used_for_projection": false
+  },
+  "score": {
+    "S_cond": "robust-real standardized weighted stable conditional projection",
+    "S_tail": "negative robust-real standardized spectrum_tail_minus_mid",
+    "S_CISE": "0.5*S_cond + 0.5*S_tail",
+    "fusion_weight_search": false,
+    "rectification": false,
+    "threshold": "maximum source-specific 95th higher quantile on the frozen real-only threshold-calibration split",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10
+  },
+  "development_requirements": {
+    "genimage_macro_auroc_at_least": 0.75,
+    "genimage_minimum_generator_auroc_at_least": 0.65,
+    "chameleon_development_auroc_at_least": 0.62,
+    "dda": "mandatory report without a gate"
+  },
+  "new_chameleon_confirmation": {
+    "root": "D:\\Chameleon\\test",
+    "real_directory": "0_real",
+    "fake_directory": "1_fake",
+    "real_count": 512,
+    "fake_count": 512,
+    "selection": "score-blind seeded shuffle after path, content-hash, readability, and >=256x256 exclusion",
+    "prior_manifests": {
+      "outputs/crpt_e0_chameleon/manifest.json": "f9902e0cc85ee1c591d1324c6f4d6b07b01e06b5a8b58cfdc352583280323001",
+      "outputs/crpt_d2b_chameleon/manifest.json": "0aa19d504cb1ed09a918cca830354a14f63ef8f13d9dffb00f746aeb9a521728",
+      "outputs/scpg_v4_chameleon_zero_shot/manifest.json": "ef3eab66350e47f4018c1fc35b5e499afe08862d6a79c54ea0f16f91c8f15a81",
+      "outputs/cpg_chameleon_zeroshot_v1/manifest.json": "003f95c48ec8a40caa8ffde0cd3462e4bdbc94d9b07f68197d68aa6b13b79b89"
+    },
+    "bootstrap_replicates": 5000,
+    "gates": {
+      "auroc_above": 0.62,
+      "auroc_lower_ci_above": 0.58,
+      "fixed_threshold_balanced_accuracy_above": 0.55,
+      "fixed_threshold_real_fpr_below": 0.15
+    }
+  },
+  "claim_boundary": {
+    "allowed": "independent-sample confirmation within the aggregate Chameleon source for the fully frozen CISE-P1 score, plus required GenImage and DDA development reports",
+    "not_allowed": [
+      "generator-macro Chameleon generalization",
+      "universal open-world FPR guarantee",
+      "causal proof of a U-Net or Nyquist mechanism",
+      "independent GenImage confirmation",
+      "codec-history independence",
+      "tuning the feature rule, signs, weights, fusion, or threshold after the new manifest is written"
+    ]
+  }
+}

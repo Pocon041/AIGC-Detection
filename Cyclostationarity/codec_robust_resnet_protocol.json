@@ -1,0 +1,82 @@
+{
+  "name": "Codec-robust visual expert R0",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261211,
+  "objective": "Remove the native image-history shortcut observed in the legacy GenImage ResNet while retaining complete-generation evidence. Fine-tune a fixed prior checkpoint using paired codec-controlled views and no validation-driven model selection.",
+  "parent": {
+    "checkpoint": "D:\\AID\\backbone_test\\results\\resnet50_best.pth",
+    "checkpoint_sha256": "91a7757435dba8bedea0d51c2580df5f65f31d7e55dd07a27b46de7f96f307c6",
+    "training_code": "train_codec_robust_resnet.py",
+    "training_code_sha256": "4b20fae0c172b67704eff29bcb990ff3043ce7a0be4ba61fad2e4e3e52b5fb21",
+    "codec_code": "cyclo_pilot/codec_match.py",
+    "codec_code_sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "real_source": "imagenet_ai_0419_biggan/train/nature with filename-unique ImageNet real images",
+    "real_count": 1716,
+    "fake_generators": [
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ],
+    "fake_count_per_generator": 286,
+    "total_fake_count": 1716,
+    "selection": "among native images with both dimensions at least 256, SHA256(seed|lowercase absolute path) order within each group",
+    "validation_images_used_during_training": 0
+  },
+  "views": {
+    "fixed": "center crop 256, JPEG quality 75 subsampling 4:2:0, center crop 224, ImageNet normalization",
+    "random": "random resized crop to 256, horizontal flip, optional 0.5/0.625/0.75 down-up resampling, JPEG quality in {50,60,75,85,95}, center crop 224",
+    "views_per_image": 2
+  },
+  "model": {
+    "architecture": "timm resnet50.a1_in1k plus two-class linear head",
+    "initialization": "frozen legacy local GenImage checkpoint",
+    "frozen": [
+      "stem",
+      "layer1",
+      "all BatchNorm parameters and running statistics"
+    ],
+    "trainable": [
+      "layer2",
+      "layer3",
+      "layer4",
+      "linear head"
+    ]
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "backbone_lr": 5e-06,
+    "head_lr": 5e-05,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 3,
+    "early_stopping": false,
+    "classification_loss": "mean cross entropy over fixed and random views",
+    "consistency_loss": "symmetric KL between the two predicted class distributions",
+    "consistency_weight": 0.5,
+    "mixed_precision": false
+  },
+  "post_training_gate": {
+    "evaluation_input": "fixed common JPEG Q75 only",
+    "genimage_auroc_at_least": 0.85,
+    "each_disjoint_chameleon_block_auroc_at_least": 0.60,
+    "native_image_scores_may_not_select_checkpoint": true,
+    "failure_action": "reject codec-robust visual expert; retain Q75 audit as the honest result"
+  },
+  "claim_boundary": {
+    "allowed": "Evidence for or against codec-robust fine-tuning of the learned complete-generation branch",
+    "not_allowed": [
+      "independent GenImage result",
+      "universal codec invariance",
+      "solving reconstruction-based manipulation",
+      "claiming the ResNet architecture is novel"
+    ]
+  }
+}

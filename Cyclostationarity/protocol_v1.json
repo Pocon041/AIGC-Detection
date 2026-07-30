@@ -1,0 +1,39 @@
+{
+  "version": "1.0",
+  "frozen_at": "2026-07-28",
+  "environment": "EIT",
+  "data_root": "D:\\Genimage-Tiny",
+  "real_source": "imagenet_ai_0419_biggan",
+  "window": {
+    "size": 64,
+    "stride": 16,
+    "max_windows": 16,
+    "taper": "hann",
+    "radial_min": 0.08,
+    "radial_max": 0.48,
+    "residual": "laplacian_4_neighbour"
+  },
+  "cycle": {
+    "architecture_separations": [4, 8, 16, 32],
+    "orientations": ["x", "y", "diag", "anti"],
+    "aggregate": "rgb_mean_channel_q90",
+    "score": "max_one_sided_robust_z",
+    "center": "discovery_real_median",
+    "scale": "1.4826_discovery_real_mad"
+  },
+  "phase_a": {
+    "polyphase_scale_sets": [[2], [4], [8], [2, 4], [2, 4, 8]],
+    "random_bank_count": 1000,
+    "bootstrap_count": 2000,
+    "seed": 20260728,
+    "random_separation_strata": {
+      "4": [2, 6],
+      "8": [6, 10, 12],
+      "16": [12, 14, 18, 20],
+      "32": [24, 26, 28, 30]
+    },
+    "jitter_bins": 2,
+    "jitter_nyquist_policy": "outward_aliases_to_30_and_is_not_independent"
+  },
+  "locked": true
+}

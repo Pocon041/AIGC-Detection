@@ -1,0 +1,82 @@
+{
+  "name": "Codec-robust visual plus reconstruction hybrid confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261217,
+  "objective": "Confirm a fixed scalar hybrid that balances the codec-robust R0 complete-generation expert and frozen D2b reconstruction expert on a new Chameleon block excluded by path and content hash from every prior local experiment.",
+  "parent": {
+    "r0_protocol": "codec_robust_resnet_protocol.json",
+    "r0_protocol_sha256": "c25859e9cdac6a6c13f58773ccd9442deebec1ba68f1e0f4a26a33751403cc6c",
+    "r0_checkpoint": "outputs/codec_robust_resnet/codec_robust_resnet.pt",
+    "r0_checkpoint_sha256": "1620724e6886025b4df675aadf923d909b27c63b56966655c8f66c4004591248",
+    "r0_training_metrics": "outputs/codec_robust_resnet/training_metrics.json",
+    "r0_training_metrics_sha256": "12e2867a4cda46abe46980efa63138da32d47a456ada876e74a7e17a86b37ec7",
+    "r0_development_metrics": "outputs/codec_robust_resnet/evaluation_metrics.json",
+    "r0_development_metrics_sha256": "121d18c6cefab3c0c45659e708db6b97ad7b0a6e2a0158d9b010b787bf1d4ac6",
+    "r0_registered_real_scores": "outputs/codec_robust_resnet/registered_real_scores.csv",
+    "r0_registered_real_scores_sha256": "ab14438a8c5d1b61eb380447927a755792baab3358a2dc55d113e086d61c2ba8",
+    "r0_old_chameleon_scores": "outputs/codec_robust_resnet/old_chameleon_scores.csv",
+    "r0_old_chameleon_scores_sha256": "9f1cb4b0b36894b8af3abc2d5346b9d7a9366ce50b58d6be75066c5130ca48f2",
+    "bank_v1_protocol": "operator_bank_v1_protocol.json",
+    "bank_v1_protocol_sha256": "d0352c7ac16ce030e8889ed6d06abae15657278c0a1740e9eef33d476a28f3a6",
+    "expert_calibration_paths_and_d2b": "outputs/operator_bank_v2/expert_calibration.csv",
+    "expert_calibration_paths_and_d2b_sha256": "5f17bfcba80c027c764fa8cae7c224333eebd1df6dede81700c722f00ba0f80b",
+    "fusion_calibration_paths_and_d2b": "outputs/operator_bank_v2/fusion_calibration.csv",
+    "fusion_calibration_paths_and_d2b_sha256": "f0f311ecdf0cc2f49ee5727c37e6fbedb6a1b8da4a4ce6f7e96273e74b1d02ca",
+    "codec_code": "cyclo_pilot/codec_match.py",
+    "codec_code_sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32",
+    "prior_exclusion_registry": "outputs/hybrid_r0d_confirmation/prior_chameleon_exclusion_registry.json",
+    "prior_exclusion_registry_sha256": "07c9d44d96854b48620703c5c577aabebec0591354a7155f54bcd99c606e76b3"
+  },
+  "data": {
+    "root": "D:\\Chameleon\\test",
+    "real_directory": "0_real",
+    "fake_directory": "1_fake",
+    "real_count": 512,
+    "fake_count": 512,
+    "minimum_width": 256,
+    "minimum_height": 256,
+    "selection": "seeded score-blind shuffle after excluding all registered paths and SHA256 content digests"
+  },
+  "experts": {
+    "R0": {
+      "input": "common JPEG Q75 RGB only",
+      "score": "codec_robust_resnet fake probability",
+      "refit": false
+    },
+    "D2b": {
+      "input": "common JPEG Q75 luma detailed reconstruction residual",
+      "score": "frozen D2b logit",
+      "refit": false
+    }
+  },
+  "score": {
+    "expert_normalization": "for each expert, maximum source-specific empirical upper-tail p-value over the frozen ImageNet, LSUN, COCO and old-Web real expert-calibration subsets",
+    "T_R0": "-log(p_R0)",
+    "T_D2b": "-log(p_D2b)",
+    "formula": "T_R0D = 0.60 * T_R0 + 0.40 * T_D2b",
+    "weight_selection": "grid {0,0.05,...,1}; maximize minimum AUROC across GenImage, DDA and two prior disjoint Web development blocks; unique optimum 0.60",
+    "target_confirmation_labels_used_for_weight": 0,
+    "fixed_threshold": "maximum source-specific 95th higher quantile of T_R0D on the frozen disjoint fusion-calibration subsets",
+    "comparison": ">"
+  },
+  "confirmation": {
+    "bootstrap_replicates": 5000,
+    "gates": {
+      "auroc_above": 0.60,
+      "auroc_lower_ci_above": 0.55,
+      "real_fpr_below": 0.10,
+      "balanced_accuracy_above": 0.55
+    }
+  },
+  "claim_boundary": {
+    "allowed": "Independent-block Chameleon evidence for the frozen codec-controlled R0-D2b hybrid and its fixed registered-real threshold",
+    "not_allowed": [
+      "universal open-world performance",
+      "generator-macro Chameleon performance",
+      "conformal coverage on arbitrary unregistered real sources",
+      "causal Nyquist attribution"
+    ]
+  }
+}

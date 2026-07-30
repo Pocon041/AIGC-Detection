@@ -1,0 +1,75 @@
+{
+  "name": "SCPG-v4 frozen GenImage-Tiny within-source confirmation",
+  "version": "1.1",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260823,
+  "objective": "Evaluate the already frozen SCPG-v4 global detector on unused GenImage-Tiny validation images without refitting or model selection.",
+  "parent": {
+    "checkpoint": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "references": "outputs/scpg_v4_1k_genimage/references.npz",
+    "references_sha256": "4a688ed4f33b97de7f86be5df9b5804c4b6658927eea071ce91db1bfb3b17d3a",
+    "frozen_model": "outputs/scpg_v4_1k_genimage/frozen_model.json",
+    "frozen_model_sha256": "9add162c9bd36b61052267a5556d80cf1157e746ea527b31fbd5c577bea77e44",
+    "development_scores": "outputs/scpg_v4_1k_genimage/validation_scores.csv",
+    "development_scores_sha256": "a98d5cde5b1e0e57344e9b08835ef66a0a7b2355bca23e5ae249d5368f26eec6",
+    "d0_protocol": "d0_protocol_v1.json",
+    "d0_protocol_sha256": "33817a47e5a447a9bea0b26ef8cc1a35c9a86ce0ded804cc5f3ea9714f3d5c96"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "generators": {
+      "imagenet_ai_0419_vqdm": "vqdm",
+      "imagenet_ai_0424_sdv5": "sdv5",
+      "imagenet_ai_0424_wukong": "wukong",
+      "imagenet_ai_0508_adm": "adm",
+      "imagenet_glide": "glide",
+      "imagenet_midjourney": "midjourney"
+    },
+    "canonical_real_directory": "imagenet_ai_0419_biggan",
+    "disk_split": "val",
+    "real_count": 96,
+    "fake_per_generator": 20,
+    "input_resolution": 256,
+    "selection": "eligible dimensions, exclude all frozen prior-use manifests by resolved path and basename, sort, seeded shuffle, take first n before scores; counts reduced from 128/128 to 96/20 after a score-free feasibility audit found only 103 unused real and 20 unused fake images per generator",
+    "exclude_manifests": {
+      "outputs/scpg_v2_genimage/manifest.json": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+      "outputs/crw_v3_fake_test/fake_test_manifest.json": "840d26dd79538a1e9dd0d53d8e2aa8ddcae724eb59d1134215b204163dba6d11",
+      "outputs/cpg_v1_holdout/confirmation_manifest.json": "f0f0b2c1edd10469e373586b94922141b5c038d2dbd3d91f7641532b768d0c41",
+      "outputs/cpg_codec_v1/manifest.json": "07f8c1cecd4de4092c1c38412503a169c663c4f95a99486b2eb1034237975e63",
+      "outputs/csd_full_v4_imagenet_1k/split_manifest.json": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33"
+    }
+  },
+  "preprocessing": {
+    "spatial_operation": "center crop without resize",
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip"
+  },
+  "evaluation": {
+    "score": "frozen SCPG_global",
+    "refit_allowed": false,
+    "direction_flip_allowed": false,
+    "threshold_change_allowed": false,
+    "bootstrap_replicates": 5000,
+    "success_gates": {
+      "macro_auc_lower_ci_above": 0.75,
+      "minimum_generator_auc_above": 0.65
+    },
+    "secondary": [
+      "Macro average precision",
+      "Macro balanced accuracy at frozen development threshold",
+      "T_GM and T_GMN",
+      "per-generator AUROC"
+    ]
+  },
+  "claim_boundary": {
+    "allowed": "within-source confirmation on unused GenImage-Tiny validation images for six 256x256-eligible generators",
+    "not_allowed": [
+      "external-domain confirmation",
+      "zero-shot source generalization",
+      "independence from GenImage curation",
+      "causal Nyquist attribution",
+      "BigGAN performance"
+    ]
+  }
+}

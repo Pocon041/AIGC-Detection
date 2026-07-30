@@ -1,0 +1,38 @@
+{
+  "name": "CSD V2 frozen-mean conditional-scale real-only pilot",
+  "version": "2.0-scale-pilot",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "prerequisite": {
+    "mean_metrics": "outputs/csd_mean_v2_real/metrics.json",
+    "required_gate": "mse_gain_lower_ci_above_zero",
+    "observed_before_freeze": true
+  },
+  "seed": 20260731,
+  "data": {
+    "split_manifest": "outputs/csd_d0_real_gate/split_manifest.json",
+    "manifest_keys": ["pred_train", "pred_validation"],
+    "fake_images_must_not_be_read": true
+  },
+  "model": {
+    "mean": "frozen outputs/csd_mean_v2_real/spatial_mean_checkpoint.pt",
+    "scale_head": "3x3 conv, GELU, 1x1 conv on frozen spatial features",
+    "initialization": "unconditional per-subband scale",
+    "parameterization": "s_min + (s_uncond-s_min)*exp(clamp(log_ratio,-5,5))",
+    "s_min": 0.0001
+  },
+  "training": {
+    "loss": "FP32 full diagonal Gaussian NLL with frozen mean",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 1024,
+    "max_epochs": 6,
+    "early_stopping_metric": "real_validation_image_mean_NLL",
+    "early_stopping_patience": 2
+  },
+  "evaluation": {
+    "bootstrap_replicates": 5000,
+    "reports": ["NLL delta", "standardized residual calibration", "mean MSE unchanged"]
+  }
+}

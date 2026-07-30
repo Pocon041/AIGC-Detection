@@ -1,0 +1,98 @@
+{
+  "name": "CISE-P5 multiphase conditional-mean spectral innovation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261212,
+  "objective": "Confirm whether four-phase averaging of conditional-mean spectral innovations improves open-domain transfer while avoiding the external-signal attenuation caused by heteroscedastic scale division.",
+  "origin": {
+    "status": "new candidate generated after the frozen P4 No-Go and its explicitly post-hoc 2x2 attribution",
+    "selection_basis": "multiphase mean residual improved old Chameleon over both single-phase mean and heteroscedastic variants while retaining useful GenImage performance",
+    "independent_confirmation_required": true
+  },
+  "parent": {
+    "p4_protocol": "cise_p4_protocol.json",
+    "p4_protocol_sha256": "081f564974e41f94b92293d97dae146760ab2110c08385ce3c78365c804be062",
+    "p4_predictor": "outputs/cise_p4_dev/heteroscedastic_predictor.pt",
+    "p4_predictor_sha256": "fe804e0d9662a9abfbb26b6d9487e807d7abff95f4e2bd611574e2ed5cea6606",
+    "p4_predictor_gate": "outputs/cise_p4_dev/predictor_gate.json",
+    "p4_predictor_gate_sha256": "eb0e7bcc3ea992aead10bde93a29d3e544c96fd0cfee0cef2417d0592d30eed6",
+    "p4_ablation_metrics": "outputs/cise_p4_ablation/metrics.json",
+    "p4_ablation_metrics_sha256": "ece387e8b1a6cb005a7ec967712758ea1ea400386dab5573d533babcdde63349",
+    "real_features": "outputs/cise_p4_ablation/real_only_multiphase_mean_features.csv",
+    "real_features_sha256": "8387c56a7b963f36a5eebaf22f6ab98a300d32fdf3c650bf40c41f2841e48d15",
+    "genimage_train_features": "outputs/cise_p4_ablation/genimage_train_multiphase_mean_features.csv",
+    "genimage_train_features_sha256": "71dcbd559476f73dcced298d9432bf6ca8513e0c59cd4cb9bc30f3f0c5907b66",
+    "genimage_development_features": "outputs/cise_p4_ablation/genimage_development_multiphase_mean_features.csv",
+    "genimage_development_features_sha256": "9c6d2aba00507e42a9ba5eacbd350bd44d2322544614da7287ab1c71c6eaa82d",
+    "dda_development_features": "outputs/cise_p4_ablation/dda_development_multiphase_mean_features.csv",
+    "dda_development_features_sha256": "3e7afcd92995fbaa53fe37a65838d0efc5f5b66fe063a1ed9c3bd9728f73aa41",
+    "chameleon_development_features": "outputs/cise_p4_ablation/chameleon_development_multiphase_mean_features.csv",
+    "chameleon_development_features_sha256": "a80f2478fcf0a9f39bcbeb209ad019adb9a2a7e02a0367832abf1dc4ffc66363",
+    "conditional_token_code": "cyclo_pilot/conditional_spectral.py",
+    "conditional_token_code_sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f",
+    "multiphase_model_code": "cyclo_pilot/heteroscedastic_spectral.py",
+    "multiphase_model_code_sha256": "b1412c74c4329a0ca0919b08dd2e64e106318716fe06d1e44f63f844713f9a53"
+  },
+  "operator": {
+    "preprocessing": "unchanged common Q75 256x256 luma",
+    "phase_offsets": [[0, 0], [0, 8], [8, 0], [8, 8]],
+    "predictor": "the frozen P4 real-only network; use the mean head only",
+    "residual": "target robust z minus predicted conditional mean; do not divide by predicted conditional scale",
+    "global_residual_calibration": "target-wise median and MAD on reference-fit real tokens across all four phases",
+    "phase_combination": "average the four 45-dimensional image residual-statistic vectors",
+    "stable_projection": "unchanged real-source stability and six-generator direction-consistency rule",
+    "scale_output_role": "numerical audit only; excluded from residual and score"
+  },
+  "score": {
+    "S_P5": "reference-real robust-standardized stable signed projection of multiphase conditional-mean innovation features",
+    "spectral_tail_fusion": false,
+    "classifier_fit": false,
+    "threshold": "maximum source-specific 95th higher quantile on threshold-calibration real images",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10
+  },
+  "development_requirements": {
+    "genimage_macro_auroc_at_least": 0.785,
+    "genimage_minimum_generator_auroc_at_least": 0.68,
+    "chameleon_development_auroc_at_least": 0.70,
+    "dda": "mandatory report without a gate"
+  },
+  "new_chameleon_confirmation": {
+    "root": "D:\\Chameleon\\test",
+    "real_directory": "0_real",
+    "fake_directory": "1_fake",
+    "real_count": 512,
+    "fake_count": 512,
+    "minimum_width": 256,
+    "minimum_height": 256,
+    "bootstrap_replicates": 5000,
+    "prior_manifests": {
+      "outputs/cise_p1/chameleon_manifest.json": "e5a310d8e128f66412fca3e5bf9a14d793c461c3e0a0600401440b64329e1bf7",
+      "outputs/cise_p3_confirmation/chameleon_manifest.json": "98d3325160732e25f23f1bc8485efa4e367480b24002e5aec431c2f775500e39",
+      "outputs/cpg_chameleon_zeroshot_v1/manifest.json": "003f95c48ec8a40caa8ffde0cd3462e4bdbc94d9b07f68197d68aa6b13b79b89",
+      "outputs/crpt_d2b_chameleon/manifest.json": "0aa19d504cb1ed09a918cca830354a14f63ef8f13d9dffb00f746aeb9a521728",
+      "outputs/crpt_e0_chameleon/manifest.json": "f9902e0cc85ee1c591d1324c6f4d6b07b01e06b5a8b58cfdc352583280323001",
+      "outputs/scpg_v4_chameleon_zero_shot/manifest.json": "ef3eab66350e47f4018c1fc35b5e499afe08862d6a79c54ea0f16f91c8f15a81"
+    },
+    "gates": {
+      "auroc_above": 0.68,
+      "auroc_lower_ci_above": 0.64,
+      "fixed_threshold_balanced_accuracy_above": 0.56,
+      "fixed_threshold_real_fpr_below": 0.15
+    }
+  },
+  "claim_boundary": {
+    "allowed": "independent aggregate Chameleon confirmation of the newly selected P5 structure plus mandatory GenImage and DDA development reports",
+    "not_allowed": [
+      "calling the P4 ablation an independent P5 result",
+      "generator-macro Chameleon generalization",
+      "universal fixed-FPR guarantee",
+      "causal attribution to a specific U-Net layer",
+      "using P3 confirmation images or the new P5 confirmation to change P5"
+    ]
+  }
+}

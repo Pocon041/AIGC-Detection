@@ -1,0 +1,91 @@
+{
+  "name": "CSD full-map V4 sample-scaled ImageNet-real predictor",
+  "version": "4.0-real-only-1k",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "purpose": "Test whether a larger, detector-disjoint real-only training set improves conditional prediction and downstream GenImage SCPG without changing architecture or loss.",
+  "seed": 20260821,
+  "parent_baseline": {
+    "protocol": "csd_full_v3_protocol.json",
+    "protocol_sha256": "6bda870e6f192cf29fe143d7eefdf32bea5ff1ad6afc34703fb0d1686ade1df0",
+    "metrics": "outputs/csd_full_v3_real/metrics.json",
+    "metrics_sha256": "5716e710ef40eb5debd587f77df5a8cbda069bab86b599670b71f2ddd11986b2"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny\\imagenet_ai_0419_biggan\\train\\nature",
+    "split_manifest": "outputs/csd_full_v4_imagenet_1k/split_manifest.json",
+    "pred_train_prefix_count": 1000,
+    "pred_validation_count": 128,
+    "white_count": 128,
+    "calibration_count": 128,
+    "test_real_count": 128,
+    "exclude_detector_manifest": "outputs/scpg_v2_genimage/manifest.json",
+    "exclude_detector_manifest_sha256": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+    "exclusion": "all detector train and validation real basenames are removed before the seeded split",
+    "fake_images_must_not_be_read_before_real_gates": true
+  },
+  "representation": {
+    "inherits": "D0 Y channel and sym4 SWT with 3 levels and H/V/D orientations",
+    "input_resolution": 256,
+    "evaluation_border": 32,
+    "model_receptive_radius": 14,
+    "stored_source_border": 18,
+    "map_storage_dtype": "float16",
+    "target_statistics": "one scalar mean and scale per subband"
+  },
+  "model": {
+    "architecture": "translation-equivariant full-map residual CNN",
+    "channels": 16,
+    "residual_blocks": 3,
+    "dilations": [
+      1,
+      2,
+      3
+    ],
+    "embedding_dimension": 8,
+    "global_pooling": false,
+    "coordinate_channels": false,
+    "transpose_convolution": false,
+    "patch_tiling_at_inference": false,
+    "s_min": 0.0001
+  },
+  "mean_training": {
+    "train_crop_size": 64,
+    "loss_margin": 14,
+    "crops_per_image_subband_epoch": 1,
+    "crop_origins": "deterministic epoch-varying random; all modulo-4 phases eligible",
+    "loss": "per-subband scalar-standardized MSE",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "max_epochs": 10,
+    "early_stopping_patience": 3
+  },
+  "scale_training": {
+    "mean_and_backbone": "frozen",
+    "loss": "FP32 full diagonal Gaussian NLL",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "max_epochs": 6,
+    "early_stopping_patience": 2
+  },
+  "evaluation": {
+    "bootstrap_replicates": 5000,
+    "mean_gate": "paired per-image MSE gain lower 95% CI > 0",
+    "scale_gate": "NLL delta upper 95% CI < 0",
+    "artifact_gate": "predicted-scale modulo-4 phase relative range < 2%",
+    "comparison_gate": {
+      "mean_relative_mse_gain_above_v3_minus_0.01": true,
+      "component_correlation_above_v3_minus_0.01": true,
+      "nll_delta_below_zero": true
+    },
+    "reports_16_modulo4_phases": true
+  },
+  "downstream_rule": {
+    "fake_feature_extraction_authorized_only_if_all_real_gates_pass": true,
+    "predictor_architecture_or_epoch_selection_after_fake_results": false,
+    "primary_downstream_metric": "six-generator GenImage Macro-AUROC of train-only-selected conditional-gain experts"
+  }
+}

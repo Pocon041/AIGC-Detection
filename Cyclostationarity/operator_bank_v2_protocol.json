@@ -1,0 +1,107 @@
+{
+  "name": "Hybrid mechanism operator bank V2 with registered web-real calibration",
+  "version": "0.1-development",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261207,
+  "objective": "Combine a learned complete-generation visual expert with the D2b reconstruction-residual expert, while making the fixed threshold usable across curated and web-like real sources. P3 remains an explanatory audit branch and is not included in the primary scalar.",
+  "parents": {
+    "bank_v1_protocol": "operator_bank_v1_protocol.json",
+    "bank_v1_protocol_sha256": "d0352c7ac16ce030e8889ed6d06abae15657278c0a1740e9eef33d476a28f3a6",
+    "resnet_checkpoint": "D:\\AID\\backbone_test\\results\\resnet50_best.pth",
+    "resnet_checkpoint_sha256": "91a7757435dba8bedea0d51c2580df5f65f31d7e55dd07a27b46de7f96f307c6",
+    "resnet_config": "D:\\AID\\backbone_test\\config.py",
+    "resnet_config_sha256": "b67caa8d90416703fc3545b752fa7a49947e8971e886e63de2a26076b1e20475",
+    "resnet_model_code": "D:\\AID\\backbone_test\\model.py",
+    "resnet_model_code_sha256": "c541cf6018115549a1e45ed70393f4303246805c5ed2dbb5f3452384f75982c0",
+    "resnet_training_code": "D:\\AID\\backbone_test\\train.py",
+    "resnet_training_code_sha256": "1e489c8c2fdd433a608d4389d4e7c60ecd7d0f74bc45a2d05e3cc9c01a2d1977",
+    "base_registered_real_scores": "outputs/operator_bank_v1/registered_real_resnet50_diagnostic.csv",
+    "base_registered_real_scores_sha256": "a569ac72be678e131f6a8c0947573cd4e100d20789c30fb7872c046aaa095b3e",
+    "old_chameleon_bank_scores": "outputs/operator_bank_v1/chameleon_scores.csv",
+    "old_chameleon_bank_scores_sha256": "e9f55b5421d44e8f885c476cb0d31841f0f1f753fc8061530889d857ddedc33e",
+    "old_chameleon_resnet_scores": "outputs/operator_bank_v1/chameleon_resnet50_diagnostic.csv",
+    "old_chameleon_resnet_scores_sha256": "e227821bfaa8a1fe3fb987dbdd659cb78bbe574f66c9caf4e23d9d46f1a0c34d",
+    "p3_confirmation_paths": "outputs/cise_p3_confirmation/scores.csv",
+    "p3_confirmation_paths_sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5",
+    "p3_confirmation_resnet_scores": "outputs/operator_bank_v1/p3_confirmation_resnet50_diagnostic.csv",
+    "p3_confirmation_resnet_scores_sha256": "b51e985d63c5310bc5d119c3fccec91b52a734821bf384252a871481be8a4381",
+    "p5_holdout_paths": "outputs/cise_p3_on_p5_holdout/scores.csv",
+    "p5_holdout_paths_sha256": "27f84c8a9727a93127deeb385019ee577aa51ba159e0f2c63f13faaf347882dc",
+    "p5_holdout_resnet_scores": "outputs/operator_bank_v1/p5_holdout_resnet50_diagnostic.csv",
+    "p5_holdout_resnet_scores_sha256": "b710a2447053505ab0cf4e5183ff8f8e267e5e04bef7740203dcee074fc3f81d"
+  },
+  "experts": {
+    "visual": {
+      "architecture": "timm resnet50.a1_in1k plus two-class linear head",
+      "input": "native RGB, resize 256, center crop 224, ImageNet normalization",
+      "score": "softmax fake probability",
+      "training": "legacy GenImage-Tiny supervised checkpoint; no retraining in this protocol",
+      "boundary": "GenImage results are development results because validation selected the checkpoint"
+    },
+    "reconstruction": {
+      "architecture": "frozen CRPT-D2b",
+      "input": "common JPEG Q75 luma residual features",
+      "score": "D2b_logit",
+      "retraining": false
+    },
+    "explanatory": {
+      "architecture": "frozen CISE-P3",
+      "primary_score_member": false
+    }
+  },
+  "registered_real_calibration": {
+    "base_sources": [
+      "imagenet",
+      "lsun",
+      "coco_train"
+    ],
+    "web_source": "old Chameleon development real images",
+    "selection": "within each source sort SHA256(seed|lowercase path)",
+    "base_expert_calibration_per_source": 64,
+    "base_fusion_calibration_per_source": 64,
+    "base_heldout": "unchanged P3 heldout_gate real images",
+    "web_expert_calibration": 128,
+    "web_fusion_calibration": 128,
+    "web_heldout": 256,
+    "fake_images_used": 0
+  },
+  "fusion": {
+    "expert_p_value": "maximum source-specific empirical upper-tail p-value over the four registered real sources",
+    "formula": "F_RD = -log(p_ResNet) - log(p_D2b)",
+    "interpretation": "Fisher evidence accumulation used as a ranking statistic; no chi-square null claim",
+    "fixed_threshold": "maximum source-specific 95th higher quantile of F_RD on the disjoint fusion-calibration subsets",
+    "comparison": ">",
+    "learned_parameters": 0,
+    "target_labels_used": 0
+  },
+  "evaluation": {
+    "development": [
+      "GenImage common development paths",
+      "DDA common development paths"
+    ],
+    "retrospective_disjoint_web_audit": [
+      "P3 confirmation Chameleon block, 512 real plus 512 fake",
+      "P5 confirmation Chameleon block, 512 real plus 512 fake"
+    ],
+    "bootstrap_replicates": 3000,
+    "gates": {
+      "registered_heldout_overall_fpr_at_most": 0.05,
+      "registered_heldout_each_source_fpr_at_most": 0.10,
+      "genimage_auroc_at_least": 0.85,
+      "dda_auroc_at_least": 0.55,
+      "each_web_audit_auroc_at_least": 0.70,
+      "each_web_audit_fpr_at_most": 0.10
+    }
+  },
+  "claim_boundary": {
+    "allowed": "Development and retrospective disjoint-block evidence for a hybrid visual plus reconstruction operator with a fixed four-source real threshold",
+    "not_allowed": [
+      "fully blinded independent confirmation",
+      "universal fixed-threshold guarantee",
+      "conformal coverage for unregistered real sources",
+      "claiming the ResNet branch is a novel architecture",
+      "causal Nyquist attribution"
+    ]
+  }
+}

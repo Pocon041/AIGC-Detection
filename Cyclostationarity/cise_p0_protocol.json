@@ -1,0 +1,111 @@
+{
+  "name": "CISE-P0 conditional innovation spectrum operator screen",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20260903,
+  "objective": "Test whether local conditional-energy envelopes, signed innovation correlations, and a codec-controlled spectral tail provide a better GenImage/open-domain trade-off than global residual moments, without treating aligned VAE reconstruction as the same target as complete image generation.",
+  "status": "development operator screen, not independent confirmation",
+  "parent": {
+    "crpt_d1_protocol": "crpt_d1_protocol.json",
+    "crpt_d1_protocol_sha256": "3a0ee775335a7c9b3387378bf609606e978fe7adee8a97bfa3fba29640c14b0c",
+    "real_path_source": "outputs/crpt_d1_real_gate/real_features_scores.csv",
+    "real_path_source_sha256": "53b87b1c292aa779d64e7598c4e10604694b9da31c4e53b0e1358c3b63e67a55",
+    "genimage_manifest": "outputs/scpg_v2_genimage/manifest.json",
+    "genimage_manifest_sha256": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+    "dda_train_paths": "outputs/crpt_d2_detailed_dev/development_scores.csv",
+    "dda_train_paths_sha256": "a4fd306e95b4211918ad92d8cdf1498f377ee99a6eab99ccc0a2da1ff28229be",
+    "dda_development_test_paths": "outputs/crpt_d2b/confirmation_scores.csv",
+    "dda_development_test_paths_sha256": "d9f044fadd6793e253a4de9487ce994517f9d93bd9c0a9b5d080fef8fd5f765d",
+    "genimage_development_test_paths": "outputs/crpt_d2b_genimage/scores.csv",
+    "genimage_development_test_paths_sha256": "bcaee811d5963b8c731ba9dd5a12ea31956205c1c3ff7bbc2dff7161a64935cb",
+    "chameleon_development_paths": "outputs/crpt_d2b_chameleon/scores.csv",
+    "chameleon_development_paths_sha256": "e611cf10bfaed1aebeaa912b2f457150104b6e5ae749f1a56e34b3c0d25067af",
+    "operator_code": "cyclo_pilot/innovation_spectrum.py",
+    "operator_code_sha256": "8b22b7760291666fa3caa00a4fcab7866bdf4a71ca8241870b1b88d08d7f7f38"
+  },
+  "data": {
+    "real_only_reference": "CRPT-D1 reference_fit: 128 ImageNet, 128 LSUN, 128 COCO-train",
+    "real_only_threshold": "CRPT-D1 threshold_calibration: 128 per source",
+    "real_only_gate": "CRPT-D1 heldout_gate: 128 ImageNet, 64 LSUN, 128 COCO-train",
+    "genimage_train_subset": "first 128 score-blind selected real and first 128 per generator from the already frozen train manifest",
+    "genimage_development_test": "the already used 128 real plus 128 per generator validation diagnostic",
+    "dda_train": "the original 256 paired identities, grouped by COCO filename",
+    "dda_development_test": "the already read D2b 256-pair confirmation set; reused only as development evidence in P0",
+    "chameleon_development": "the already read D2b 512 real plus 512 fake set; no longer a zero-shot confirmation in P0",
+    "new_chameleon_images_read_in_p0": 0
+  },
+  "preprocessing": {
+    "input_resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip",
+    "predictor": "frozen CRPT-D1 1K-real full-map conditional predictor",
+    "wavelet": "unchanged three-level SWT",
+    "excluded_border_pixels": 32
+  },
+  "operator": {
+    "name": "Conditional Innovation Spectrum and Envelope",
+    "innovation": "r_k=(H_k-mu_hat_k(L))/s_hat_k(L)",
+    "residual_clip": 8.0,
+    "patch_size": 16,
+    "feature_count": 247,
+    "families": {
+      "local_energy_statistics": "median, IQR, q90-median, standard deviation, and CVaR90 of patch log mean squared innovation for each of nine subbands",
+      "cross_subband_envelope": "36 off-diagonal correlations between aligned local log-energy maps",
+      "envelope_spatial": "signed local-energy autocorrelations at eight frozen patch-grid lags",
+      "residual_spatial": "signed innovation autocorrelations at pixel lags 1, 2, 4, and 8 on both axes",
+      "conditional_alignment": "per-band correlation of local innovation energy with low-frequency gradient energy and predicted conditional scale",
+      "controlled_spectrum": "four radial log-power spectral-tail shape statistics after common-Q75 preprocessing"
+    },
+    "feature_selection": false,
+    "learned_feature_extractor": false
+  },
+  "scores": {
+    "T_open": "equal mean of six family-level means of min(z_j^2,25), with z from pooled multi-source real median and MAD",
+    "S_tail": "negative robust z-score of spectrum_tail_minus_mid; direction frozen before P0 from the analytic pilot",
+    "S_direction": "fixed linear GroupDRO classifier over all 247 robust-standardized features",
+    "T_hybrid": "equal mean of max(0,z_open), max(0,S_tail), and max(0,z_direction); branches cannot subtract anomaly evidence",
+    "candidate_search": false,
+    "candidate_set": [
+      "T_open",
+      "S_tail",
+      "S_direction",
+      "T_hybrid"
+    ]
+  },
+  "direction_model": {
+    "environments": "six GenImage generators plus six DDA generators",
+    "loss": "exponentiated-gradient GroupDRO over environment-balanced binary cross entropy",
+    "epochs": 800,
+    "learning_rate": 0.02,
+    "group_step_size": 0.05,
+    "optimizer": "AdamW",
+    "weight_decay": 0.02,
+    "hyperparameter_search": false
+  },
+  "selection": {
+    "primary_domains": [
+      "GenImage six-generator Macro-AUROC",
+      "Chameleon development AUROC"
+    ],
+    "rule": "among scores passing the real-only gate, maximize the minimum primary-domain AUROC; tie-break by their mean",
+    "dda_role": "mandatory aligned-reconstruction boundary diagnostic, not a primary complete-generation domain",
+    "genimage_minimum_generator_auroc": "mandatory report"
+  },
+  "real_only_gate": {
+    "threshold": "maximum source-specific 95th higher quantile on threshold_calibration",
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10
+  },
+  "claim_boundary": {
+    "allowed": "development evidence about operator information content and the trade-off across GenImage, aligned DDA reconstruction, and previously read Chameleon images",
+    "not_allowed": [
+      "independent confirmation",
+      "universal open-world detector",
+      "Nyquist or U-Net causal proof",
+      "post-hoc feature selection within the 247 features",
+      "new Chameleon holdout claims",
+      "codec-history independence"
+    ]
+  }
+}

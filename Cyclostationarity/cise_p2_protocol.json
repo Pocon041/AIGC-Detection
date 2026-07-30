@@ -1,0 +1,89 @@
+{
+  "name": "CISE-P2 Nyquist-aligned spectral degrees-of-freedom operator",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261017,
+  "objective": "Test whether a gain-invariant, nuisance-detrended, spatially localized spectral degrees-of-freedom operator improves over a one-dimensional spectral-tail probe without fitting a high-capacity fake classifier.",
+  "parent": {
+    "real_metadata_source": "outputs/cise_p0/real_only_features.csv",
+    "real_metadata_source_sha256": "25fe615a8d3641ba1cd5f0f87cd7858f5ee65af6073706da99bb08a20aa1a2a3",
+    "genimage_train_metadata_source": "outputs/cise_p0/genimage_train_features.csv",
+    "genimage_train_metadata_source_sha256": "9e2f655d661ac567280fcd321387041d32a99f88c85d4411be7047b1b48fe66e",
+    "genimage_development_metadata_source": "outputs/cise_p0/genimage_development_features.csv",
+    "genimage_development_metadata_source_sha256": "a14953a66d2ee1caa1252a272c9ba33cb2e2aeaf33ab011dd5c8933b9a85d19c",
+    "dda_development_metadata_source": "outputs/cise_p0/dda_development_features.csv",
+    "dda_development_metadata_source_sha256": "a33e7695d846648c59235f58730bb0052f504b5a9be5c68db1671f9f4e97850a",
+    "chameleon_development_metadata_source": "outputs/cise_p0/chameleon_development_features.csv",
+    "chameleon_development_metadata_source_sha256": "f2e6576e5c4add8b2bb201557b9761845666bbbbfd58355f096be965ce13dc47",
+    "operator_code": "cyclo_pilot/spectral_dof.py",
+    "operator_code_sha256": "3b4c726a3408a75091bb0911bd5f4c8978aa4f38f8a31753d2be633596bbf058",
+    "codec_code": "cyclo_pilot/codec_match.py",
+    "codec_code_sha256": "4ea83f8fbaef39af1b9fd7e39ec7c76ad88b890464a2aa0585c9b27fba7c24a9"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "luma": "ITU-R BT.601 Y channel through the existing common JPEG loader",
+    "codec_control": "decode, RGB conversion, center crop, JPEG quality 75, decode, center crop",
+    "jpeg_quality": 75,
+    "jpeg_subsampling": 2,
+    "score_uses_original_file_metadata": false
+  },
+  "operator": {
+    "feature_count": 78,
+    "global_radial": "Hann-windowed power spectrum; fit and remove a log-log power law on normalized radius 0.06-0.32; retain 16 pooled residual bins, tail contrasts, slope, and eight DCT curvature coefficients",
+    "angular": "four pi-periodic sectors in each of three radial bands, represented as log power relative to the corresponding complete radial band",
+    "local_dct": "non-overlapping 16x16 Hann-windowed DCT patches; five local high-frequency descriptors summarized by median, IQR, upper tail, standard deviation, and CVaR90",
+    "degrees_of_freedom": "effective rank, stable rank, leading singular fraction, and lower-half spectral mass of normalized local high-frequency DCT amplitudes",
+    "antialias": "variance-normalized residual response after Gaussian low-pass filtering at sigma 0.6, 1.2, and 2.0, including global energy and local dispersion",
+    "gain_and_offset_invariance": true
+  },
+  "families": {
+    "radial_shape": ["radial_"],
+    "angular_anisotropy": ["angular_"],
+    "local_dct_distribution": ["local_dct_"],
+    "dct_degrees_of_freedom": ["dct_tail_"],
+    "antialias_response": ["antialias_"]
+  },
+  "stable_projection": {
+    "real_reference": "reference_fit rows from ImageNet, LSUN, and COCO-train",
+    "feature_standardization": "reference-real median and 1.4826*MAD with floor 1e-6; z values clipped to [-8,8]",
+    "real_source_stability": "maximum absolute source median shift at most 1.0 pooled-real MAD",
+    "generator_direction_consistency": "fake-minus-real median effect has exactly the same nonzero sign for all six GenImage training generators",
+    "minimum_effect": "minimum absolute robust median effect across the six generators at least 0.1",
+    "coordinate_weight": "consistent sign times min(minimum absolute robust effect,1.0), L1 normalized independently within each family",
+    "empty_family": "fixed zero contribution with the final denominator unchanged",
+    "fake_classifier_fit": false,
+    "dda_labels_used": false,
+    "chameleon_labels_used": false
+  },
+  "score": {
+    "family_score": "robust-real standardized stable signed projection within the family",
+    "S_P2": "arithmetic mean of the five fixed family scores",
+    "family_weights": [0.2, 0.2, 0.2, 0.2, 0.2],
+    "family_weight_search": false,
+    "nonlinear_classifier": false,
+    "threshold": "maximum source-specific 95th higher quantile on the real-only threshold-calibration split",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10
+  },
+  "development_requirements": {
+    "genimage_macro_auroc_at_least": 0.76,
+    "genimage_minimum_generator_auroc_at_least": 0.65,
+    "chameleon_development_auroc_at_least": 0.63,
+    "dda": "mandatory report without a gate"
+  },
+  "development_boundaries": {
+    "allowed": "The old Chameleon development set and GenImage training labels may judge this single frozen P2 hypothesis.",
+    "forbidden": [
+      "using the CISE-P1 new Chameleon confirmation set to select P2 features, signs, weights, or thresholds",
+      "changing feature definitions, stability rules, family weights, or gates after development scores are read",
+      "claiming causal proof of a U-Net or Nyquist mechanism",
+      "claiming open-world threshold invariance"
+    ],
+    "next_step_if_pass": "freeze model and threshold, then create another score-blind Chameleon holdout excluding every prior manifest"
+  }
+}

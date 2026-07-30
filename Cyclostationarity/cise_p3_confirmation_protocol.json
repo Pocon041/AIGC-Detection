@@ -1,0 +1,61 @@
+{
+  "name": "CISE-P3 independent Chameleon confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261104,
+  "parent": {
+    "p3_protocol": "cise_p3_protocol.json",
+    "p3_protocol_sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc",
+    "p3_development_metrics": "outputs/cise_p3_dev/metrics.json",
+    "p3_development_metrics_sha256": "61b5f0c21a9a3a8c7f4a6863709667e46392305fc6f15d957121746992a456a5",
+    "p3_conditional_predictor": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "p3_conditional_predictor_sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888",
+    "p3_projection": "outputs/cise_p3_dev/projection.npz",
+    "p3_projection_sha256": "c7085a911fb36397cd82eb7809068a26e9b70ab3722e13cb3d0da106babce799",
+    "p1_protocol": "cise_p1_protocol.json",
+    "p1_protocol_sha256": "f471ee04a658e2af0884f10f917cf860eae00259e73a96b11cf34b35b7a80373",
+    "p1_metrics": "outputs/cise_p1/metrics.json",
+    "p1_metrics_sha256": "885c6327ca9a429f181cec1e443bd6748a8ebbaaf5c6696f6249abcceff3ec30",
+    "p1_model": "outputs/cise_p1/model.npz",
+    "p1_model_sha256": "b3fe4110152193a5ba21cdafff693f4e371883a33eb315292e05c8580d295b72"
+  },
+  "data": {
+    "root": "D:\\Chameleon\\test",
+    "real_directory": "0_real",
+    "fake_directory": "1_fake",
+    "real_count": 512,
+    "fake_count": 512,
+    "minimum_width": 256,
+    "minimum_height": 256,
+    "selection": "score-blind seeded shuffle after path, content-hash, readability, and size exclusion",
+    "prior_manifests": {
+      "outputs/cise_p1/chameleon_manifest.json": "e5a310d8e128f66412fca3e5bf9a14d793c461c3e0a0600401440b64329e1bf7",
+      "outputs/cpg_chameleon_zeroshot_v1/manifest.json": "003f95c48ec8a40caa8ffde0cd3462e4bdbc94d9b07f68197d68aa6b13b79b89",
+      "outputs/crpt_d2b_chameleon/manifest.json": "0aa19d504cb1ed09a918cca830354a14f63ef8f13d9dffb00f746aeb9a521728",
+      "outputs/crpt_e0_chameleon/manifest.json": "f9902e0cc85ee1c591d1324c6f4d6b07b01e06b5a8b58cfdc352583280323001",
+      "outputs/scpg_v4_chameleon_zero_shot/manifest.json": "ef3eab66350e47f4018c1fc35b5e499afe08862d6a79c54ea0f16f91c8f15a81"
+    }
+  },
+  "evaluation": {
+    "bootstrap_replicates": 5000,
+    "primary_score": "S_P3",
+    "fixed_threshold": 2.396394793408888,
+    "gates": {
+      "auroc_above": 0.64,
+      "auroc_lower_ci_above": 0.60,
+      "fixed_threshold_balanced_accuracy_above": 0.55,
+      "fixed_threshold_real_fpr_below": 0.15
+    }
+  },
+  "claim_boundary": {
+    "allowed": "independent-sample aggregate Chameleon confirmation of the fully frozen CISE-P3 score, alongside mandatory GenImage and DDA development reports",
+    "not_allowed": [
+      "generator-macro Chameleon generalization",
+      "independence from the aggregate Chameleon source",
+      "universal open-world FPR control",
+      "causal proof that a particular U-Net layer produced the signal",
+      "changing P3 after reading confirmation scores"
+    ]
+  }
+}

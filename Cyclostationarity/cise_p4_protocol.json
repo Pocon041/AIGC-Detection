@@ -1,0 +1,110 @@
+{
+  "name": "CISE-P4 multiphase heteroscedastic conditional spectral innovation",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261201,
+  "objective": "Test whether phase-averaging and real-only conditional scale prediction reduce grid-origin and content-complexity nuisance beyond the confirmed P3 conditional-mean operator.",
+  "parent": {
+    "heteroscedastic_operator_code": "cyclo_pilot/heteroscedastic_spectral.py",
+    "heteroscedastic_operator_code_sha256": "b1412c74c4329a0ca0919b08dd2e64e106318716fe06d1e44f63f844713f9a53",
+    "conditional_token_code": "cyclo_pilot/conditional_spectral.py",
+    "conditional_token_code_sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f",
+    "shared_scoring_code": "run_cise_p3_dev.py",
+    "shared_scoring_code_sha256": "47d6145f4eddc730e232e6f6fd4f79e1ebb2e5f4049a003ddf51add13c20bc39",
+    "codec_code": "cyclo_pilot/codec_match.py",
+    "codec_code_sha256": "4ea83f8fbaef39af1b9fd7e39ec7c76ad88b890464a2aa0585c9b27fba7c24a9",
+    "real_metadata": "outputs/cise_p2_dev/real_only_features.csv",
+    "real_metadata_sha256": "0c802bc0595363243582bfaa5a8661ccfb2dc8718899bfe1f53d231264cf50ce",
+    "genimage_train_metadata": "outputs/cise_p2_dev/genimage_train_features.csv",
+    "genimage_train_metadata_sha256": "5b8b3e9f3c5382a3a7cc8e495dac02584df834e5ca80ee156e5bfab7186f0ad4",
+    "genimage_development_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "genimage_development_metadata_sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa",
+    "dda_development_metadata": "outputs/cise_p2_dev/dda_development_features.csv",
+    "dda_development_metadata_sha256": "aa5ef5f9fe25043303d11745c670fc758ffa2be900277af0ae8edd78800d1610",
+    "chameleon_development_metadata": "outputs/cise_p2_dev/chameleon_development_features.csv",
+    "chameleon_development_metadata_sha256": "fc86c67cc8b0142d4511176da4872dd13b85ff32fb9b3fb54d951a5f35e5d65d",
+    "p1_real_scores": "outputs/cise_p1/real_scores.csv",
+    "p1_real_scores_sha256": "6da64098aacc705af822f18c04e798faf02b7c0c85ceccc50b83ae71ecdd1964",
+    "p1_genimage_scores": "outputs/cise_p1/genimage_scores.csv",
+    "p1_genimage_scores_sha256": "e93e26759825c3e77f69c63271289b09103a0d4314552adaab524d8a387eb833",
+    "p1_dda_scores": "outputs/cise_p1/dda_scores.csv",
+    "p1_dda_scores_sha256": "c99578283ab494570de1947b696ff0d87510260aeedcc0666ce0d3170db1f888",
+    "p1_chameleon_development_scores": "outputs/cise_p1/chameleon_development_scores.csv",
+    "p1_chameleon_development_scores_sha256": "4b9f6fe0427b094fadf644f66f5e5cc354295d496ac6795c58fce29c473e778f",
+    "p3_protocol": "cise_p3_protocol.json",
+    "p3_protocol_sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc",
+    "p3_development_metrics": "outputs/cise_p3_dev/metrics.json",
+    "p3_development_metrics_sha256": "61b5f0c21a9a3a8c7f4a6863709667e46392305fc6f15d957121746992a456a5"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "common JPEG quality 75 with 4:2:0 subsampling",
+    "patch_size": 16,
+    "phase_offsets": [[0, 0], [0, 8], [8, 0], [8, 8]],
+    "phase_combination": "compute the 45 image-level residual statistics independently for each phase and average the four feature vectors"
+  },
+  "conditional_predictor": {
+    "training_images": "the same 384 reference_fit real images as P3",
+    "architecture": "shared MLP trunk 19-96-96 with separate 5-dimensional mean and scale heads",
+    "scale": "softplus(raw_scale)+0.05",
+    "loss": "complete Gaussian NLL plus 0.1 times SmoothL1 conditional-mean loss",
+    "gaussian_nll": "0.5*mean(((H-mu)/s)^2+2*log(s)) in FP32",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 4096,
+    "epochs": 15,
+    "early_stopping": false,
+    "mixed_precision": false,
+    "fake_images_used": 0
+  },
+  "predictor_gate": {
+    "validation_images": "threshold_calibration real images only",
+    "conditional_mean_relative_mse_improvement_at_least": 0.05,
+    "mean_targets_improved_at_least": 4,
+    "conditional_nll_relative_improvement_at_least": 0.02,
+    "targets_with_residual_second_moment_between_0.5_and_2.0_at_least": 4,
+    "predicted_scale_above_5_fraction_at_most": 0.01,
+    "failure_action": "stop before reading fake development scores"
+  },
+  "conditional_innovation": {
+    "residual": "(H-mu(L))/s(L), followed by a target-wise reference-real median and MAD correction",
+    "image_feature_count": 45,
+    "stable_coordinate_rule": "unchanged from frozen P3",
+    "fake_classifier_fit": false
+  },
+  "score": {
+    "S_condscale": "stable signed projection of four-phase averaged heteroscedastic innovation features",
+    "S_tail": "unchanged frozen CISE-P1 spectral-tail expert",
+    "S_P4": "logaddexp(S_condscale,S_tail)-log(2)",
+    "fusion_search": false,
+    "threshold": "maximum source-specific 95th higher quantile on threshold-calibration real images",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10
+  },
+  "development_requirements": {
+    "genimage_macro_auroc_at_least": 0.79,
+    "genimage_minimum_generator_auroc_at_least": 0.66,
+    "chameleon_development_auroc_at_least": 0.68,
+    "dda": "mandatory report without a gate"
+  },
+  "boundaries": {
+    "p3_confirmation_images_used_for_development": 0,
+    "development_may_not_change": [
+      "phase offsets",
+      "architecture",
+      "NLL and mean-loss weights",
+      "scale parameterization",
+      "training schedule",
+      "gates",
+      "stable projection",
+      "fusion formula"
+    ],
+    "next_step_if_pass": "freeze P4 and select a fifth untouched Chameleon holdout",
+    "next_step_if_fail": "retain confirmed P3; report which mean, scale, phase, or development gate failed"
+  }
+}

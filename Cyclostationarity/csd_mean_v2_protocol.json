@@ -1,0 +1,57 @@
+{
+  "name": "CSD spatial conditional-mean real-only pilot",
+  "version": "2.0-pilot",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "purpose": "Distinguish D0 v1 architecture/optimization underfit from an intrinsically small signed conditional mean.",
+  "seed": 20260730,
+  "data": {
+    "split_manifest": "outputs/csd_d0_real_gate/split_manifest.json",
+    "manifest_keys": ["pred_train", "pred_validation"],
+    "fake_images_must_not_be_read": true
+  },
+  "representation": {
+    "inherits_from": "d0_protocol_v1.json",
+    "changes": ["predictor architecture", "mean training loss"],
+    "unchanged": ["Y channel", "SWT", "subbands", "target patch", "border exclusion", "image split"]
+  },
+  "patch": {
+    "low_context_size": 16,
+    "target_size": 4,
+    "max_positions_per_image_subband": 4,
+    "position_selection": "deterministic_evenly_spaced_valid_grid",
+    "spatial_alignment": "same-resolution backbone followed by center crop"
+  },
+  "model": {
+    "architecture": "spatial_residual_cnn_without_global_pooling",
+    "channels": 16,
+    "residual_blocks": 3,
+    "dilation_cycle": [1, 2, 3],
+    "embedding_dimension": 8,
+    "prediction": "standardized residual over unconditional subband mean",
+    "output_initialization": "exact_unconditional_mean"
+  },
+  "training": {
+    "stage": "mean_only",
+    "loss": "per_subband_standardized_MSE",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 1024,
+    "max_epochs": 8,
+    "early_stopping_metric": "real_validation_normalized_MSE",
+    "early_stopping_patience": 2,
+    "precision": "FP32"
+  },
+  "evaluation": {
+    "bootstrap_replicates": 5000,
+    "primary": "paired per-image unconditional-minus-conditional MSE gain",
+    "secondary": [
+      "relative MSE gain",
+      "signed component correlation",
+      "predicted-to-target conditional-component RMS",
+      "per-subband metrics"
+    ],
+    "scale_stage_authorized_if": "paired MSE gain lower 95% CI > 0"
+  }
+}

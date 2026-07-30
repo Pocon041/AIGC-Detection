@@ -1,0 +1,127 @@
+{
+  "name": "SCPG-v2.1 GenImage train-to-val supervised low-dimensional detector",
+  "version": "2.1",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260811,
+  "objective": "Improve generator-macro GenImage validation performance while retaining conditional low-to-high frequency interpretability.",
+  "parent": {
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a",
+    "references": "outputs/cpg_codec_v1/references.npz",
+    "references_sha256": "1f142667d73b6cbcbd1069deb6f676fcdb53f45e6dc5a7ca033477711a4101a9",
+    "predictor_split": "outputs/csd_d0_real_gate/split_manifest.json",
+    "predictor_split_sha256": "59fead16355cb11b7c66f272621b1a0a7c6f6b2610343c7768b296cbe89f3800"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "generators": {
+      "imagenet_ai_0419_vqdm": "vqdm",
+      "imagenet_ai_0424_sdv5": "sdv5",
+      "imagenet_ai_0424_wukong": "wukong",
+      "imagenet_ai_0508_adm": "adm",
+      "imagenet_glide": "glide",
+      "imagenet_midjourney": "midjourney"
+    },
+    "excluded_generator": {
+      "imagenet_ai_0419_biggan": "local fake images are 128x128 and fail the frozen 256x256 no-resize eligibility rule; protocol v2.0 stopped before feature extraction and v2.1 excludes BigGAN rather than introducing a generator-specific resize"
+    },
+    "canonical_real_directory": "imagenet_ai_0419_biggan",
+    "train_count": {
+      "real": 256,
+      "fake_per_generator": 256
+    },
+    "validation_count": {
+      "real": 128,
+      "fake_per_generator": 128
+    },
+    "selection": "eligible both sides >=256; exclude frozen prior-use manifests; sorted paths; seeded shuffle; take first n",
+    "prior_use_exclusions": {
+      "outputs/crw_v3_fake_test/fake_test_manifest.json": "840d26dd79538a1e9dd0d53d8e2aa8ddcae724eb59d1134215b204163dba6d11",
+      "outputs/cpg_v1_holdout/confirmation_manifest.json": "f0f0b2c1edd10469e373586b94922141b5c038d2dbd3d91f7641532b768d0c41",
+      "outputs/cpg_codec_v1/manifest.json": "07f8c1cecd4de4092c1c38412503a169c663c4f95a99486b2eb1034237975e63"
+    },
+    "validation_first_read_rule": "validation image scores may be extracted only after candidate selection, final fit and calibration threshold are written to frozen_model.json"
+  },
+  "preprocessing": {
+    "input_resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip",
+    "native_view_used": false
+  },
+  "features": {
+    "base": [
+      "nine signed standardized log MSE gain features",
+      "nine signed standardized NLL-delta features"
+    ],
+    "families": {
+      "gm": "9 signed GM features",
+      "gmn": "9 signed GM plus 9 signed NLL features",
+      "gmnq": "GMN plus elementwise squared GMN features"
+    },
+    "quadratic_cross_terms": false,
+    "patch_features": false,
+    "semantic_backbone_features": false
+  },
+  "candidate_models": {
+    "lda_shrinkage": {
+      "feature_families": [
+        "gm",
+        "gmn",
+        "gmnq"
+      ],
+      "alpha": [
+        0.75,
+        0.9,
+        0.97
+      ],
+      "covariance": "equal mean of within-group covariance for real and each training fake generator"
+    },
+    "logistic_l2": {
+      "feature_families": [
+        "gm",
+        "gmn",
+        "gmnq"
+      ],
+      "C": [
+        0.01,
+        0.1,
+        1.0
+      ],
+      "sample_weighting": "50% total real weight; remaining 50% equally divided among fake generators"
+    }
+  },
+  "model_selection": {
+    "scheme": "leave-one-fake-generator-out using only train split",
+    "fold_fit": "first 128 selected real and first 128 selected fake images of each non-held-out generator",
+    "fold_test": "last 128 selected real and last 128 selected fake images of the held-out generator",
+    "eligibility": "all six held-out generator AUROCs >0.5",
+    "selection": "highest six-generator macro AUROC among eligible candidates; ties use higher minimum-generator AUROC then lexical name",
+    "direction_flip_allowed": false
+  },
+  "final_fit": {
+    "fit": "first 192 selected train real and first 192 train fake images per generator",
+    "calibration": "remaining 64 train real and 64 train fake images per generator",
+    "threshold": "maximize generator-macro balanced accuracy on calibration only",
+    "validation_refit_allowed": false
+  },
+  "primary_endpoint": {
+    "metric": "six-generator Macro-AUROC on untouched val",
+    "bootstrap_replicates": 5000,
+    "bootstrap_unit": "real images and fake images within generator; common real resample shared across generator AUCs"
+  },
+  "baselines": [
+    "frozen SCPG-v1",
+    "frozen radial T_GM",
+    "frozen radial T_GMN"
+  ],
+  "claim_boundary": {
+    "allowed": "supervised GenImage train-to-val performance for the six locally available 256x256-eligible generators under common-Q75 preprocessing",
+    "not_allowed": [
+      "zero-shot",
+      "external-domain generalization",
+      "codec-history independence",
+      "causal Nyquist or U-Net attribution"
+    ]
+  }
+}

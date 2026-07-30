@@ -1,0 +1,107 @@
+{
+  "name": "V3 residual conditional variational operator VI-0b",
+  "version": "1.1-principled-elbo-repair",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260806,
+  "reason": "VI-0 used beta=0.05 and posterior-mean calibration; VI-0b restores beta=1 ELBO and audits predictive mixtures without reading fake images.",
+  "parent_predictor": {
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a",
+    "residual": "R=(H-mu_V3(L))/s_V3(L)",
+    "frozen": true
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "split_manifest": "outputs/csd_d0_real_gate/split_manifest.json",
+    "train_split": "pred_train",
+    "train_start": 128,
+    "train_count": 128,
+    "development_split": "pred_validation",
+    "development_count": 64,
+    "quick_development_count": 8,
+    "final_gate_source": "imagenet_ai_0419_biggan/train/nature",
+    "final_gate_count": 64,
+    "final_gate_selection": "eligible native >=256, exclude every frozen split path, seeded shuffle, first n",
+    "reference_split": "white",
+    "reference_count": 128,
+    "calibration_split": "calibration",
+    "calibration_count": 128,
+    "fake_images_must_not_be_read_before_real_gate": true
+  },
+  "representation": {
+    "input_resolution": 256,
+    "stored_source_border": 18,
+    "v3_prediction_margin": 14,
+    "resulting_evaluation_border": 32,
+    "resulting_map_size": 192,
+    "map_storage_dtype": "float16",
+    "posterior_residual_input_clip": 12.0
+  },
+  "model": {
+    "family": "full-resolution conditional residual VAE",
+    "latent_channels": 2,
+    "channels": 16,
+    "residual_blocks_per_network": 2,
+    "embedding_dimension": 8,
+    "prior": "p(z|L)",
+    "posterior": "q(z|L,R)",
+    "decoder": "p(R|L,z), diagonal Gaussian",
+    "downsampling": false,
+    "transpose_convolution": false,
+    "coordinate_channels": false,
+    "patch_latent_grid": false,
+    "decoder_s_min": 0.05,
+    "loss_margin": 10
+  },
+  "training": {
+    "crop_size": 64,
+    "crops_per_image_subband_epoch": 1,
+    "batch_size": 32,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "max_epochs": 10,
+    "early_stopping_patience": 3,
+    "beta_max": 1.0,
+    "beta_warmup_epochs": 6,
+    "free_bits_nats_per_latent_channel": 0.02,
+    "loss_precision": "FP32"
+  },
+  "predictive_audit": {
+    "prior_samples": 8,
+    "posterior_samples": 8,
+    "mixture_nll": "-log mean_s p(R|L,z_s)",
+    "mixture_moments": "law of total variance over decoder Gaussians",
+    "sampling_seed_fixed": true
+  },
+  "real_only_gate": {
+    "prior_gain_over_standard_normal_lower_ci_above_zero": true,
+    "posterior_gain_over_prior_lower_ci_above_zero": true,
+    "active_latent_threshold_nats": 0.01,
+    "minimum_active_latent_channels": 1,
+    "posterior_predictive_residual_mean_squared_range": [0.75, 1.25],
+    "posterior_predictive_coverage_abs_le_1_range": [0.60, 0.76],
+    "posterior_predictive_coverage_abs_le_2_range": [0.90, 0.99],
+    "predictive_scale_modulo4_relative_range_below": 0.02,
+    "predictive_mean_energy_modulo4_relative_range_below": 0.02,
+    "all_values_finite": true
+  },
+  "typicality": {
+    "features_per_subband": {
+      "K": "mean KL(q(z|L,R)||p(z|L))",
+      "D": "posterior expected residual reconstruction NLL"
+    },
+    "scores": {
+      "T_K": "equal subband mean robust Mahalanobis using K",
+      "T_KD": "equal subband mean robust Mahalanobis using K,D"
+    },
+    "raw_elbo_is_ood_score": false,
+    "real_center": "median",
+    "real_scale": "1.4826*MAD",
+    "mad_floor": 1e-6,
+    "covariance": "LedoitWolf",
+    "conformal_tie_operator": ">=",
+    "direction_flip_allowed": false
+  }
+}

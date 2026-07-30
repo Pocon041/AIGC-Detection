@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "frozen_at": "2026-07-28",
+  "environment": "EIT",
+  "purpose": "decoder_stage_to_output_frequency_mapping_only",
+  "model": {
+    "repository": "stabilityai/sd-vae-ft-mse",
+    "revision": "31f26fdeee1355a5c34592e401dd41e45d25a493",
+    "local_path": "models/sd-vae-ft-mse",
+    "weight_sha256": "a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "real_source": "imagenet_ai_0419_biggan",
+    "subset": "train/nature",
+    "latent_count": 4,
+    "image_resolution": 256,
+    "seed": 20260728
+  },
+  "stages": [
+    "mid_block",
+    "up_blocks.0",
+    "up_blocks.1",
+    "up_blocks.2",
+    "up_blocks.3"
+  ],
+  "finite_difference": {
+    "method": "central",
+    "relative_rms_epsilons": [0.001, 0.003, 0.01]
+  },
+  "probes": {
+    "count_per_stage_and_latent": 4,
+    "channel_fractions": [0.0, 0.3333333333, 0.6666666667, 1.0],
+    "center_fractions": [[0.25, 0.25], [0.25, 0.75], [0.75, 0.25], [0.75, 0.75]],
+    "orientations": ["x", "y", "diag", "anti"],
+    "phases_radians": [0.0, 1.5707963268, 3.1415926536, 4.7123889804],
+    "carrier_cycles_across_stage": 1.0,
+    "gaussian_sigma_fraction": 0.18
+  },
+  "frequency_mapping": {
+    "window": "hann",
+    "candidate_separations": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32],
+    "orientations": ["x", "y", "diag", "anti"],
+    "local_readout_radius_bins": 1,
+    "per_response_top_fraction": 0.25,
+    "cross_response_probability": 0.6,
+    "epsilon_map_correlation_floor": 0.9,
+    "architecture_separations": [4, 8, 16, 32]
+  },
+  "decision": {
+    "mapping_support": "a stage must have a stable candidate intersecting the frozen architecture bank and minimum epsilon-map correlation >= 0.9",
+    "scope": "support only permits Phase C acute intervention; it is not decoder causality evidence"
+  },
+  "locked": true
+}

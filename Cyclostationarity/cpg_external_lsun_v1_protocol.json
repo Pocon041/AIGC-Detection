@@ -1,0 +1,74 @@
+{
+  "name": "CPG external LSUN-bedroom ADM codec-paired validation",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260808,
+  "parent": {
+    "protocol": "cpg_codec_v1_protocol.json",
+    "protocol_sha256": "fb949ab9b90fa112fa1afee3475d20775981d592d23332afd9a5b301feef0ddd",
+    "metrics": "outputs/cpg_codec_v1/metrics.json",
+    "metrics_sha256": "3d79a7b69f9e5963595e05c03a1810ac900d14b693aa4bba2d80cda6b359a60d",
+    "references": "outputs/cpg_codec_v1/references.npz",
+    "references_sha256": "1f142667d73b6cbcbd1069deb6f676fcdb53f45e6dc5a7ca033477711a4101a9",
+    "reference_branch": "native"
+  },
+  "data": {
+    "domain": "LSUN-bedroom",
+    "generator": "ADM",
+    "source_project": "DIRE / DiffusionForensics local raw-image subset",
+    "jpgpng_real": "D:\\DIRE\\data\\val\\raw_jpgpng\\0_real",
+    "jpgpng_fake": "D:\\DIRE\\data\\val\\raw_jpgpng\\1_fake",
+    "jpgjpg_real": "D:\\DIRE\\data\\val\\raw_jpgjpg\\0_real",
+    "jpgjpg_fake": "D:\\DIRE\\data\\val\\raw_jpgjpg\\1_fake",
+    "count_per_label": 100,
+    "resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "pairing": "same filename stem across codec conditions",
+    "required_real_pixel_mae_across_conditions": 0.0,
+    "fake_codec_intervention": "same fake identity, original PNG versus JPEG conversion",
+    "overlap_with_genimage": "path-disjoint by dataset root"
+  },
+  "conditions": {
+    "jpgpng": "real JPEG versus fake PNG; codec-confounded paired control",
+    "jpgjpg": "real JPEG versus same fake identities converted to JPEG; primary codec-balanced condition"
+  },
+  "scores": {
+    "primary": "T_GM",
+    "secondary": "T_GMN",
+    "internal_geometry": "frozen native ImageNet-real reference",
+    "higher_is_more_anomalous": true,
+    "direction_flip_allowed": false
+  },
+  "zero_shot": {
+    "uses_internal_geometry": true,
+    "uses_internal_conformal_calibration": true,
+    "external_coverage_claim": false,
+    "primary_condition": "jpgjpg",
+    "primary_endpoint": "T_GM AUROC"
+  },
+  "external_recalibration": {
+    "real_calibration_count": 50,
+    "real_test_count": 50,
+    "split": "seeded shuffle of paired real stems",
+    "threshold_only": "recompute conformal p-values from external real calibration scores while retaining internal geometry",
+    "target_normal_geometry": "secondary: refit robust geometry using external real calibration features",
+    "fake_test_count": 100
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "paired_codec_bootstrap": "same real and fake identity indices across jpgpng and jpgjpg",
+    "noninferiority_margin_auc": 0.05
+  },
+  "go": {
+    "zero_shot_jpgjpg_T_GM_auc_lower_ci_above_0.5": true,
+    "zero_shot_jpgjpg_T_GM_auc_point_above_0.6": true,
+    "jpgjpg_minus_jpgpng_T_GM_auc_lower_ci_above_negative_0.05": true,
+    "target_normal_jpgjpg_T_GM_auc_lower_ci_above_0.5": true,
+    "all_required": true
+  },
+  "claim_boundary": {
+    "allowed_if_pass": "CPG transfers to an external LSUN-bedroom/ADM source and is robust to the paired fake PNG-to-JPEG intervention",
+    "not_allowed": "universal cross-generator or unconstrained real-world generalization"
+  }
+}

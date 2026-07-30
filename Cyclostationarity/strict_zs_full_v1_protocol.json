@@ -1,0 +1,151 @@
+{
+  "name": "Strict source-zero-shot progressive full-data visual expert",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261301,
+  "objective": "Expand the Chameleon-free codec-controlled R0 expert through nested 25%, 50%, and 100% GenImage-Tiny training manifests, while fixing thresholds exclusively from independent COCO and LSUN real images and forbidding target-source access until the final model is frozen.",
+  "parent": {
+    "training_code": "train_strict_zs_progressive.py",
+    "training_code_sha256": "28669a4996e6deda2ee8fd6410d0a11d88cecf4a812cbbad895b08347914a985",
+    "r0_protocol": "codec_robust_resnet_protocol.json",
+    "r0_protocol_sha256": "c25859e9cdac6a6c13f58773ccd9442deebec1ba68f1e0f4a26a33751403cc6c",
+    "r0_checkpoint": "outputs/codec_robust_resnet/codec_robust_resnet.pt",
+    "r0_checkpoint_sha256": "1620724e6886025b4df675aadf923d909b27c63b56966655c8f66c4004591248",
+    "r0_train_manifest": "outputs/codec_robust_resnet/train_manifest.json",
+    "r0_train_manifest_sha256": "2a3ba2cb7ee2c5fb032eec3388c0d813ea39555c089696e209048becc4985ba5"
+  },
+  "data": {
+    "root": "D:\\Genimage-Tiny",
+    "training_split": "train only",
+    "validation_split": "val only; reported after every stage but never used for checkpoint or stage selection",
+    "minimum_dimension": 256,
+    "real_sources": [
+      "biggan",
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ],
+    "fake_generators": [
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ],
+    "excluded_fake_group": "BigGAN because all local images are 128x128 and violate the frozen 256 input contract",
+    "expected_eligible_counts": {
+      "train": {
+        "real": 12560,
+        "fake": 12000
+      },
+      "validation": {
+        "real": 3403,
+        "fake": 3000
+      }
+    },
+    "selection": "Within every real-source and fake-generator group, sort by SHA256(seed|group|lowercase absolute path); stage prefixes are strictly nested."
+  },
+  "views": {
+    "fixed": "center crop 256, JPEG quality 75 with 4:2:0 subsampling, center crop 224, ImageNet normalization",
+    "random": "random resized crop to 256, horizontal flip, optional down-up resampling, JPEG quality in {50,60,75,85,95}",
+    "views_per_image": 2
+  },
+  "training": {
+    "initialization": "frozen codec-robust R0 checkpoint, which used GenImage only and no Chameleon",
+    "architecture": "timm resnet50.a1_in1k plus two-class linear head",
+    "frozen": "stem, layer1, and all BatchNorm parameters and running statistics",
+    "optimizer": "AdamW reset at the start of each registered stage",
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "consistency_weight": 0.5,
+    "classification_loss": "mean cross entropy over fixed and random views",
+    "consistency_loss": "symmetric KL between view predictions",
+    "mixed_precision": false,
+    "early_stopping": false,
+    "sampling": "every selected row exactly once per epoch with seeded shuffle; no replacement",
+    "stages": [
+      {
+        "name": "25",
+        "fraction": 0.25,
+        "epochs": 1,
+        "backbone_lr": 2e-06,
+        "head_lr": 2e-05
+      },
+      {
+        "name": "50",
+        "fraction": 0.5,
+        "epochs": 1,
+        "backbone_lr": 1.5e-06,
+        "head_lr": 1.5e-05
+      },
+      {
+        "name": "100",
+        "fraction": 1.0,
+        "epochs": 1,
+        "backbone_lr": 1e-06,
+        "head_lr": 1e-05
+      }
+    ],
+    "model_selection": "none; the mandatory final model is stage 100"
+  },
+  "threshold_calibration": {
+    "source_manifest": "outputs/codec_robust_multisource/registered_real_scores.csv",
+    "allowed_sources": [
+      "coco_train",
+      "lsun"
+    ],
+    "explicitly_excluded_sources": [
+      "imagenet because some registered paths overlap GenImage training",
+      "web_chameleon because target-source calibration violates strict zero-shot"
+    ],
+    "per_source_rule": "95th higher empirical quantile",
+    "global_rule": "maximum of source-specific thresholds",
+    "heldout_gate": "report empirical FPR on the pre-existing COCO and LSUN heldout_gate rows",
+    "target_domain_coverage_guarantee": false
+  },
+  "target_isolation": {
+    "target": "Chameleon",
+    "path_token": "chameleon",
+    "training_images": 0,
+    "calibration_images": 0,
+    "validation_images_before_final_freeze": 0,
+    "rule": "The progressive trainer contains no target manifest and rejects any train, validation, parent-manifest, or calibration path containing the target token."
+  },
+  "internal_reporting": {
+    "primary": "full eligible GenImage-Tiny val macro-AUROC over six generators",
+    "secondary": [
+      "pooled AUROC",
+      "minimum-generator AUROC",
+      "per-generator AUROC",
+      "source-only threshold",
+      "COCO/LSUN heldout real FPR"
+    ],
+    "checkpoint_selection_use": false
+  },
+  "final_external_rule": {
+    "when": "only after stage 100 checkpoint, manifest, threshold, and hashes are frozen",
+    "test": "one score-blind content-disjoint Chameleon block",
+    "threshold_recalibration": false,
+    "report": [
+      "AUROC with bootstrap 95% CI",
+      "average precision",
+      "fixed-threshold FPR",
+      "fixed-threshold TPR",
+      "balanced accuracy"
+    ]
+  },
+  "claim_boundary": {
+    "allowed": "GenImage scaling evidence and a future strict source-zero-shot transfer test using a source-only fixed threshold",
+    "not_allowed": [
+      "calling the already supervised R1 checkpoint zero-shot",
+      "using Chameleon real images for threshold adjustment",
+      "claiming universal open-world generalization from one external source",
+      "causal Nyquist attribution for this ResNet branch"
+    ]
+  }
+}

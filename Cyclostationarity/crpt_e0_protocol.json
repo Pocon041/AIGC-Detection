@@ -1,0 +1,150 @@
+{
+  "name": "CRPT-E0 fixed-threshold conditional residual geometry pilot",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260825,
+  "objective": "Test whether sign-free, self-normalized conditional residual geometry supports a single fixed threshold across known real sources and transfers to a new Chameleon holdout.",
+  "parent": {
+    "checkpoint": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "d0_protocol": "d0_protocol_v1.json",
+    "d0_protocol_sha256": "33817a47e5a447a9bea0b26ef8cc1a35c9a86ce0ded804cc5f3ea9714f3d5c96",
+    "imagenet_split": "outputs/csd_full_v4_imagenet_1k/split_manifest.json",
+    "imagenet_split_sha256": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33",
+    "lsun_split": "outputs/csd_full_v3_lsun_real/split_manifest.json",
+    "lsun_split_sha256": "27b99e798a7a012d7890e518ec1088e6b8baa9a33258fca299541fadff5fcace",
+    "baseline_references": "outputs/scpg_v4_1k_genimage/references.npz",
+    "baseline_references_sha256": "4a688ed4f33b97de7f86be5df9b5804c4b6658927eea071ce91db1bfb3b17d3a",
+    "genimage_manifest": "outputs/scpg_v2_genimage/manifest.json",
+    "genimage_manifest_sha256": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844",
+    "prior_chameleon_manifest": "outputs/scpg_v4_chameleon_zero_shot/manifest.json",
+    "prior_chameleon_manifest_sha256": "ef3eab66350e47f4018c1fc35b5e499afe08862d6a79c54ea0f16f91c8f15a81"
+  },
+  "preprocessing": {
+    "input_resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip",
+    "wavelet_from_d0": true,
+    "excluded_border_pixels": 32
+  },
+  "real_sources": {
+    "reference_fit": {
+      "imagenet": {
+        "manifest_key": "white",
+        "count": 128
+      },
+      "lsun": {
+        "manifest_key": "white",
+        "count": 128
+      }
+    },
+    "threshold_calibration": {
+      "imagenet": {
+        "manifest_key": "calibration",
+        "count": 128
+      },
+      "lsun": {
+        "manifest_key": "calibration",
+        "count": 128
+      }
+    },
+    "heldout_real_gate": {
+      "imagenet": {
+        "manifest_key": "test_real",
+        "count": 128
+      },
+      "lsun": {
+        "manifest_key": "pred_validation",
+        "count": 64
+      }
+    },
+    "source_balance": "equal image count per source in reference fit; threshold is the maximum source-specific quantile"
+  },
+  "residual_geometry": {
+    "residual": "(H-mu_hat(L))/s_hat(L)",
+    "residual_clip": 8.0,
+    "epsilon": 1e-08,
+    "covariance_spatial_stride": 4,
+    "spatial_lags": [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [1, -1],
+      [2, 0],
+      [0, 2],
+      [2, 2],
+      [2, -2],
+      [4, 0],
+      [0, 4]
+    ],
+    "features": [
+      "log_residual_energy",
+      "trace_normalized_covariance_anisotropy",
+      "effective_rank_deficit",
+      "spatial_whiteness_energy",
+      "low_frequency_dependence"
+    ],
+    "low_frequency_dependence_inputs": [
+      "SWT approximation",
+      "vertical approximation gradient",
+      "horizontal approximation gradient"
+    ]
+  },
+  "pivot_reference": {
+    "center": "pooled real median",
+    "scale": "1.4826 pooled real MAD",
+    "mad_floor": 1e-06,
+    "score": "equal mean of winsorized squared standardized scalar features",
+    "winsorized_squared_cap": 25.0
+  },
+  "fixed_threshold": {
+    "alpha": 0.05,
+    "quantile_method": "higher",
+    "rule": "maximum of ImageNet-real and LSUN-real source-specific 95th score quantiles",
+    "target_specific_change_allowed": false
+  },
+  "real_only_gate": {
+    "fake_images_read_before_gate": 0,
+    "heldout_source_fpr_max": 0.10,
+    "heldout_overall_fpr_max": 0.075,
+    "failure_label": "Fixed-threshold real pivot not established"
+  },
+  "external_test": {
+    "root": "D:\\Chameleon\\test",
+    "real_directory": "0_real",
+    "fake_directory": "1_fake",
+    "real_count": 1024,
+    "fake_count": 1024,
+    "selection": "new score-blind seeded holdout excluding the prior Chameleon manifest and exact-content overlap with all frozen parent manifests",
+    "primary_metric": "AUROC of T_CRPT",
+    "bootstrap_replicates": 5000,
+    "gates": {
+      "external_signal_lower_ci_above": 0.5,
+      "useful_signal_lower_ci_above": 0.6,
+      "fixed_threshold_balanced_accuracy_above": 0.55,
+      "paired_T_CRPT_minus_T_GM_lower_ci_above": 0.0
+    }
+  },
+  "genimage_secondary": {
+    "manifest_role": "previously used development validation; diagnostic only",
+    "macro_generators": [
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ]
+  },
+  "claim_boundary": {
+    "allowed": "E0 evidence for or against a fixed-threshold sign-free residual-geometry pivot using two real development sources and a new aggregate Chameleon holdout",
+    "not_allowed": [
+      "independent final confirmation",
+      "generator-macro Chameleon generalization",
+      "analytic chi-square calibration",
+      "causal U-Net or Nyquist attribution",
+      "universal open-world FPR control"
+    ]
+  }
+}

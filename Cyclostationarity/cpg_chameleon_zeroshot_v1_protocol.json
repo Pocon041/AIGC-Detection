@@ -1,0 +1,87 @@
+{
+  "name": "CPG Chameleon pooled zero-shot audit",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260729,
+  "parent": {
+    "protocol": "cpg_codec_v1_protocol.json",
+    "protocol_sha256": "fb949ab9b90fa112fa1afee3475d20775981d592d23332afd9a5b301feef0ddd",
+    "metrics": "outputs/cpg_codec_v1/metrics.json",
+    "metrics_sha256": "3d79a7b69f9e5963595e05c03a1810ac900d14b693aa4bba2d80cda6b359a60d",
+    "references": "outputs/cpg_codec_v1/references.npz",
+    "references_sha256": "1f142667d73b6cbcbd1069deb6f676fcdb53f45e6dc5a7ca033477711a4101a9",
+    "checkpoint": "outputs/csd_full_v3_real/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "d08a87148983f32928479081b4635de106d1ed71aedcbab298507ff6d27bd66a"
+  },
+  "data": {
+    "real": "D:\\Chameleon\\test\\0_real",
+    "fake": "D:\\Chameleon\\test\\1_fake",
+    "count_per_label": 256,
+    "minimum_width": 256,
+    "minimum_height": 256,
+    "selection": "sort paths, retain decodable images with both sides >=256, independently seeded shuffle by label, take first n",
+    "spatial_operation": "center crop 256x256 without resize",
+    "source_strata": "unavailable; UUID filenames and no provenance manifest",
+    "overlap_with_parent": "path-disjoint by dataset root"
+  },
+  "pre_score_codec_audit": {
+    "audit_seed": 20260729,
+    "audit_count_per_label": 2000,
+    "real_observed_codec_signatures": 1,
+    "fake_observed_codec_signatures": 7,
+    "common_observed_codec_signatures": 0,
+    "dominant_real_signature_fraction": 1.0,
+    "dominant_fake_signature_fraction": 0.931,
+    "interpretation": "native comparison is strongly codec-history confounded; exact codec-stratum matching is infeasible"
+  },
+  "conditions": {
+    "native": {
+      "operation": "native decoded center crop",
+      "role": "descriptive companion only because codec signatures are disjoint"
+    },
+    "common_q75": {
+      "operation": "decoded center crop then JPEG quality 75, 4:2:0, non-progressive roundtrip",
+      "role": "primary common-output codec control; does not erase earlier codec history"
+    }
+  },
+  "scores": {
+    "primary_condition": "common_q75",
+    "primary_score": "T_GM",
+    "secondary_score": "T_GMN",
+    "internal_geometry": {
+      "native": "frozen native ImageNet-real reference",
+      "common_q75": "frozen symmetric_q75 ImageNet-real reference"
+    },
+    "internal_calibration": true,
+    "higher_is_more_anomalous": true,
+    "direction_flip_allowed": false
+  },
+  "statistics": {
+    "bootstrap_replicates": 5000,
+    "bootstrap_unit": "image independently within real and fake, paired across codec conditions",
+    "primary_endpoint": "common_q75 T_GM pooled AUROC",
+    "noninferiority_margin_auc": 0.05
+  },
+  "go": {
+    "common_q75_T_GM_auc_lower_ci_above_0.5": true,
+    "common_q75_T_GM_auc_point_above_0.6": true,
+    "common_q75_minus_native_T_GM_auc_lower_ci_above_negative_0.05": true,
+    "all_required": true
+  },
+  "conformal_boundary": {
+    "internal_calibration_used_for_pvalues": true,
+    "external_exchangeability_assumed": false,
+    "external_coverage_or_fpr_guarantee_claimed": false
+  },
+  "claim_boundary": {
+    "allowed_if_pass": "the frozen ImageNet CPG score separates the pooled Chameleon labels after a fixed common-output JPEG roundtrip",
+    "not_allowed": [
+      "cross-generator Macro-AUROC because generator/source strata are unavailable",
+      "codec-history independence because original quantization histories are disjoint",
+      "universal generated-image detection",
+      "causal attribution to U-Net multirate sampling"
+    ],
+    "d1_authorized_by_this_dataset_alone": false
+  }
+}

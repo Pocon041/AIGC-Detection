@@ -1,0 +1,62 @@
+{
+  "name": "Mixture of Signed Conditional-Gain Experts",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "status": "second-stage GenImage development after global and local results",
+  "seed": 20260813,
+  "parent": {
+    "protocol": "scpg_v2_genimage_protocol.json",
+    "protocol_sha256": "ecbe7eff0772f22ab676dce8fdc3b854bbfbf9f07c6c260ea4c6c6666cab782e",
+    "train_features": "outputs/scpg_v2_genimage/train_features.csv",
+    "train_features_sha256": "da92b02e0f74f3953d4c7bab57e6bd20d6da8a0ddbd4b552952572b1257f9357",
+    "validation_features": "outputs/scpg_v2_genimage/validation_scores.csv",
+    "validation_features_sha256": "f6252747c749b68de2caf53bbd6c40e1d58e4a8bcfee12619a3cb17956dffdf2"
+  },
+  "expert": {
+    "feature_family": "nine signed GM features",
+    "model": "one L2 logistic direction per available training generator",
+    "C": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "score_calibration": "each expert raw score standardized by mean and sample standard deviation on real fit images"
+  },
+  "aggregators": [
+    "mean",
+    "max",
+    "top2_mean",
+    "logmeanexp_t0.5",
+    "logmeanexp_t1.0",
+    "logmeanexp_t2.0"
+  ],
+  "radial_blend": {
+    "radial": "real-standardized log(1+T_GM)",
+    "expert_weight": [
+      0.5,
+      0.75,
+      1.0
+    ]
+  },
+  "selection": {
+    "scheme": "leave-one-generator-out on train; experts are fitted only on the other five fake generators",
+    "fit_count": 128,
+    "fold_test_count": 128,
+    "eligibility": "all held-out generator AUROCs >0.5",
+    "rule": "highest macro AUROC, then highest minimum AUROC, then lexical name"
+  },
+  "final_fit": {
+    "fit_count": 192,
+    "calibration_count": 64,
+    "threshold": "maximize generator-macro balanced accuracy"
+  },
+  "claim_boundary": {
+    "allowed": "exploratory seen-family GenImage validation performance of a generator-agnostic mixture of low-dimensional conditional-gain experts",
+    "not_allowed": [
+      "independent confirmation",
+      "unseen-source generalization",
+      "causal Nyquist attribution"
+    ]
+  }
+}
