@@ -1,0 +1,43 @@
+{
+  "name": "Frozen low-D1 historical Chameleon zero-target-calibration evaluation",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "strict_zero_target_calibration_historical_block",
+  "objective": "Measure whether the independently confirmed low-D1 direction transfers to Chameleon without target-real or target-fake fitting.",
+  "claim_boundary": {
+    "allowed": "Strict zero-target-calibration evaluation for the low-D1 branch.",
+    "forbidden": [
+      "calling Chameleon project-level pristine unseen data because other historical branches used it",
+      "using Chameleon real for centering, scale, covariance, or threshold",
+      "using Chameleon fake to change the low-D1 direction",
+      "accessing DDA-COCO"
+    ]
+  },
+  "parents": {
+    "independent_genimage_confirmation": {
+      "path": "outputs/exploratory_srn_ecg_independent_holdout/metrics.json",
+      "sha256": "772a3bd075c9e9261b74f7957a79a7b20fb6b043ff02b857c7d3d55ead40cab8"
+    },
+    "chameleon_a_metadata": {
+      "path": "outputs/realonly_nyquist_surrogate_v2/chameleon_a_scores.csv",
+      "sha256": "0fec9d8495391017ab7c6b98c300a24a0c7f87bcdedc11fba1b5337f4112888c"
+    },
+    "chameleon_b_metadata": {
+      "path": "outputs/realonly_nyquist_surrogate_v2/chameleon_b_scores.csv",
+      "sha256": "f907ba4aa12e512a3e168d51608773d980ea78b5bdec6d6c5a2054c00d67a91e"
+    }
+  },
+  "scoring": {
+    "score": "low_D1=-D1",
+    "direction_frozen_before_chameleon_access": true,
+    "stride": 2,
+    "batch_size": 4096,
+    "target_real_calibration": false,
+    "metric": "AUROC"
+  },
+  "implementation": {
+    "runner": "run_exploratory_srn_ecg_chameleon_zeroshot.py",
+    "runner_sha256": "833ddfa5eafdf49f505efc8a61f476980a0a8b50d8625111a471e7fcb97082a4"
+  }
+}

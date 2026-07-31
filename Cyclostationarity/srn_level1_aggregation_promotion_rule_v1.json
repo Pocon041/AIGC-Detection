@@ -1,0 +1,70 @@
+{
+  "name": "SRN level-1 aggregation promotion rule",
+  "version": "1.0-frozen",
+  "locked": true,
+  "status": "superseded_before_any_third_block_target_access",
+  "superseded_by": "LCID8 real-only gate and a separately frozen v2 third-block protocol, if that gate passes",
+  "supersession_reason": "The v1 score signs inherit the fake-informed low_D1 discovery. They remain auditable exploratory definitions but cannot be promoted as a pristine real-only mechanism.",
+  "frozen_before_third_block_target_run": true,
+  "scientific_status": "development-selection rule for a fourth path-disjoint confirmation; not a pristine real-only discovery claim",
+  "third_block_parent": {
+    "protocol": "srn_level1_aggregation_third_block_protocol_v1.json",
+    "protocol_sha256": "7e93dbdb35baa88cbcda9b3048cd9c5ecc0c9e936bdcfb3ea8cd56c6f1246f68",
+    "baseline": "low_D1",
+    "primary": "OW99",
+    "exploratory_candidates": [
+      "PMED8",
+      "PCVAR8_10",
+      "PCC8_10"
+    ]
+  },
+  "third_block_advancement": {
+    "common_requirements": [
+      "every one of the six generator AUROCs is strictly above 0.5",
+      "no score sign, patch size, tail fraction, checkpoint, preprocessing, or normalization is changed after target access"
+    ],
+    "primary_OW99": {
+      "minimum_macro_gain_over_low_D1": 0.005,
+      "minimum_min_generator_gain_over_low_D1": 0.0
+    },
+    "exploratory_candidate": {
+      "minimum_macro_gain_over_low_D1": 0.01,
+      "minimum_min_generator_gain_over_low_D1": 0.01
+    },
+    "selection_if_multiple_are_eligible": [
+      "highest minimum-generator AUROC",
+      "highest macro AUROC",
+      "fixed lexical priority PMED8 then PCVAR8_10 then PCC8_10 then OW99"
+    ],
+    "if_none_is_eligible": "do not consume a fourth GenImage block; stop the fine-scale aggregation branch and pivot to the preregistered HIRP structural branch"
+  },
+  "fourth_block_confirmation": {
+    "images_per_group": 96,
+    "groups": [
+      "real",
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ],
+    "required_exclusion": "exclude the complete path union of historical blocks 1, 2, and 3 before deterministic selection",
+    "reported_scores": [
+      "the single promoted candidate",
+      "low_D1"
+    ],
+    "success_requirements": [
+      "promoted-candidate macro AUROC is at least 0.77",
+      "all six promoted-candidate generator AUROCs are strictly above 0.5",
+      "promoted-candidate minimum-generator AUROC is not below the low_D1 minimum-generator AUROC",
+      "paired image-bootstrap 95% lower confidence bound for promoted-candidate minus low_D1 macro AUROC is strictly above 0"
+    ],
+    "failure_action": "retain low_D1 only as replicated fake-informed exploratory evidence and pivot to HIRP; do not tune the promoted score on block 4"
+  },
+  "after_fourth_block": {
+    "required_before_chameleon": "untouched-real fixed-threshold, source-FPR, translation, and Q75 nuisance audit",
+    "chameleon_policy": "strict zero-target-calibration evaluation only after the untouched-real gate passes",
+    "dda_coco": "disabled"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "name": "SRN-CPL N1b fixed-operator scale-conditional empirical calibration gate",
+  "short_name": "srn_cpl_n1b_calibration",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "development_real_only_non_unlocking",
+  "objective": "Determine on untouched registered real images whether the frozen N1 range-aware Student-t factor supports transferable scale-conditional calibration, and whether its raw PIT calibration is better than the frozen equal-capacity null-only factor.",
+  "claim_boundary": {
+    "allowed": "A real-only calibration gate for one already frozen conditional range/null operator.",
+    "forbidden": [
+      "retraining or modifying either frozen N1 model",
+      "changing features, standardization, Student-t degrees of freedom, scale floor, scale bins, score direction, or checkpoint",
+      "calling N1b an AIGC detector",
+      "using N1b to retroactively pass N1",
+      "reading any fake, GenImage evaluation, Chameleon, or DDA-COCO image, score, or label",
+      "choosing any tolerance from N1b results"
+    ]
+  },
+  "parents": {
+    "real_crosswalk": {
+      "path": "outputs/realonly_lpics_p0/real_crosswalk.csv",
+      "sha256": "64a076aecd148d5b0f3fb1d1d62b1ed493ceff69430079716495d34c4c48f6de",
+      "rows": 720,
+      "required_label": "real"
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f",
+      "required_protocol_sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "n1_metrics": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/metrics.json",
+      "sha256": "c737a92fdef09929d882fb22bb1430ab069838a002b72c1e1f382833edf60584",
+      "required_result": "CONDITIONAL_RANGE_NULL_OPERATOR_NOT_ESTABLISHED",
+      "required_only_failed_check": "upper_scale"
+    }
+  },
+  "data": {
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "role_column": "lpics_role",
+    "n1_used_roles": ["scale_fit", "direction_fit"],
+    "calibration_role": "intervention_gate",
+    "calibration_images_per_source": 16,
+    "calibration_selection": "all rows in each source, ordered by content_sha256",
+    "calibration_selection_digest": "e870a72bbff3726d1a6e5c29ce2caac5f2cdd49bb639e1710038c9639db4e092",
+    "gate_role": "predictor_gate",
+    "gate_candidates_per_source": 32,
+    "gate_images_per_source": 16,
+    "gate_hash_seed": "srn-cpl-n1b-gate-v1-20260731",
+    "gate_hash_key": "sha256(seed + NUL + source + NUL + content_sha256)",
+    "gate_selection": "lexicographically first 16 hash keys per source; content_sha256 breaks ties",
+    "gate_selection_digest": "4ae18dd4281651bc49ec56fa93439516540a84a029a9b44955623cc0ac74edea",
+    "selection_digest_rows": "role,source,content_sha256 followed by LF, in frozen source order",
+    "reuse_boundary": "N1b is development because all roles come from the historical crosswalk. A pass permits only a new-content formal real-only protocol; it does not unlock target evaluation."
+  },
+  "preprocessing": {
+    "decode": "Pillow ImageOps.exif_transpose then RGB",
+    "crop": "native deterministic 256x256 center crop; no resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "haar": "orthonormal 2x2 Haar",
+    "levels": 3,
+    "recursive_phase_paths_by_level": [4, 16, 64],
+    "boundary": "wrap",
+    "range_context_size": 5,
+    "range_parameterization": "central range coefficient plus the other 24 range coefficients minus the central coefficient",
+    "stride": 1,
+    "level_weighting": "equal",
+    "target_weighting": "equal"
+  },
+  "frozen_operator": {
+    "models": ["N", "F"],
+    "N_use_range": false,
+    "F_use_range": true,
+    "degrees_of_freedom": 5.0,
+    "scale": "softplus(raw_scale)+0.001",
+    "scale_floor": 0.001,
+    "token_batch_size": 4096,
+    "dtype": "FP32",
+    "checkpoint_policy": "load state dicts and fit-only robust standardizer verbatim; no optimizer and no parameter mutation"
+  },
+  "calibration": {
+    "conditioning_cells": "level x target x F-predicted-scale-bin",
+    "scale_bin_quantiles": [0.0, 0.5, 0.9, 0.99, 1.0],
+    "operational_bin_edges": "[-infinity, q0.50, q0.90, q0.99, +infinity]; q0 and q1 are audited extrema",
+    "scale_quantile_method": "linear",
+    "gate_out_of_range_policy": "values below calibration minimum remain in bin 0; values above calibration maximum remain in bin 3",
+    "nominal_central_coverages": [0.5, 0.8, 0.95],
+    "empirical_model": "F only",
+    "empirical_statistic": "absolute standardized residual abs((target-mu_F)/s_F)",
+    "empirical_threshold_quantile_method": "higher",
+    "raw_models": ["N", "F"],
+    "raw_threshold": "absolute Student-t(df=5) quantile at (1+coverage)/2",
+    "raw_N_and_F_strata": "the identical F-predicted-scale bins for the same tokens",
+    "cell_weighting": "equal over levels, targets, bins, and nominal coverages",
+    "source_weighting": "equal macro mean over sources",
+    "minimum_calibration_tokens_per_cell_bin": 1000,
+    "minimum_gate_tokens_per_source_cell_bin": 256
+  },
+  "metric": {
+    "name": "normalized calibration root error",
+    "short_name": "NCRE",
+    "definition": "sqrt(mean_cells,alpha((coverage-alpha)^2/(alpha*(1-alpha))))",
+    "interpretation": "coverage departure measured as a fraction of the intrinsic Bernoulli standard deviation; 0.10 is a small standardized departure",
+    "empirical_F": "gate coverage using calibration empirical abs-z thresholds",
+    "raw_F": "gate coverage using frozen Student-t thresholds",
+    "raw_N": "gate coverage using frozen Student-t thresholds",
+    "raw_range_improvement": "NCRE_raw_N minus NCRE_raw_F",
+    "empirical_transfer_improvement": "NCRE_raw_F minus NCRE_empirical_F",
+    "tail_bin": 3
+  },
+  "bootstrap": {
+    "unit": "image",
+    "stratification": "source",
+    "replicates": 2000,
+    "seed": 2026073105,
+    "interval": "percentile 95%",
+    "recompute_rule": "resample 16 gate images with replacement inside every source, pool token hit/count pairs, compute source coverages, then equal-source macro metrics"
+  },
+  "pass": {
+    "empirical_F_NCRE_upper_ci_strictly_below": 0.1,
+    "empirical_F_tail_NCRE_upper_ci_strictly_below": 0.1,
+    "empirical_F_worst_source_NCRE_upper_ci_strictly_below": 0.15,
+    "raw_range_improvement_lower_ci_strictly_above": 0.0,
+    "raw_range_improvement_each_source_point_strictly_above": 0.0,
+    "empirical_transfer_improvement_lower_ci_strictly_above": 0.0,
+    "maximum_scale_floor_fraction": 0.005,
+    "all_scale_bin_edges_strict": true,
+    "all_empirical_thresholds_strict": true,
+    "all_values_finite": true,
+    "minimum_supports_met": true
+  },
+  "decision": {
+    "success_label": "SCALE_CONDITIONAL_CALIBRATION_ESTABLISHED_DEV_ONLY",
+    "failure_label": "SCALE_CONDITIONAL_CALIBRATION_NOT_ESTABLISHED",
+    "success_action": "Freeze a new content-disjoint formal real-only protocol; do not access target data.",
+    "failure_action": "Stop the present N1 parameterization. Do not tune bins, tolerance, df, clipping, architecture, or checkpoint on these results."
+  },
+  "implementation_hashes": {
+    "runner": "67752fda2da5df847d501a8b96556a04f19815ae73a6d1c6b6e0736fe5039844",
+    "n1_runner": "b43e5367a772f24c401d74190daca3dadb0c3b9489be179942ad6e2b018bf4f3",
+    "neural_core": "3aa778aac14eec4eb83904973b1c88580ef65075d0c2f6594af190574a8a97d6",
+    "range_null": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+  },
+  "run_policy": {
+    "one_shot_output": true,
+    "exclusive_lock": "outputs/realonly_srn_cpl_n1b_calibration/.run.lock",
+    "protected_outputs": ["metrics.json", "calibration.json"],
+    "overwrite": false,
+    "training_forbidden": true
+  },
+  "deferred_evaluation": {
+    "new_genimage_holdout": "forbidden",
+    "chameleon": "forbidden",
+    "dda_coco": "disabled"
+  }
+}

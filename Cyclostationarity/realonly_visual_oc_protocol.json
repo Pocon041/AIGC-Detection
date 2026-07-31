@@ -1,0 +1,77 @@
+{
+  "name": "Real-only frozen visual one-class global/local detector",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261431,
+  "objective": "Test a complementary real-only visual normality mechanism after the five-dimensional frequency tube plateau: freeze a public ImageNet-pretrained ResNet-50, fit global kNN and local prototype memories using only multi-source real images, and evaluate a fixed evidence union without any fake-trained weights.",
+  "parents": [
+    {"path": "run_realonly_visual_oc.py", "sha256": "66133a146386b7717a0648af6e2248c05b5d4decef0a1af2c1da048be4c7df4d"},
+    {"path": "C:/Users/czh/.cache/huggingface/hub/models--timm--resnet50.a1_in1k/snapshots/767268603ca0cb0bfe326fa87277f19c419566ef/model.safetensors", "sha256": "773525d5821de224f8f30c33377b7a795d7863e08522698200d3217d3f2a41bb"},
+    {"path": "outputs/cise_p2_dev/real_only_features.csv", "sha256": "0c802bc0595363243582bfaa5a8661ccfb2dc8718899bfe1f53d231264cf50ce"},
+    {"path": "outputs/cise_p2_dev/genimage_development_features.csv", "sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/cise_p2_dev/real_only_features.csv",
+    "genimage_evaluation_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "chameleon_block_a_metadata": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_metadata": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "backbone": {
+    "name": "resnet50.a1_in1k",
+    "weights": "public timm ImageNet-1K pretrained weights, frozen",
+    "AIGC_labels_seen_by_backbone": 0,
+    "output_stages": ["layer1", "layer2", "layer3", "layer4"],
+    "fine_tuning": false
+  },
+  "preprocessing": {
+    "codec_control": "in-memory RGB JPEG quality 75 with 4:2:0 subsampling before the frozen backbone transform",
+    "backbone_transform": "resize/crop and normalization resolved from the frozen timm model data config",
+    "test_time_augmentation": false
+  },
+  "one_class_model": {
+    "reference_images": "128 ImageNet plus 128 COCO-train plus 128 LSUN reference-fit real images",
+    "global_feature": "per-channel spatial mean and standard deviation from layer2/layer3/layer4, concatenated",
+    "global_model": "StandardScaler, whitened PCA-128, mean Euclidean distance to five nearest reference-real embeddings",
+    "global_pca_dimension": 128,
+    "global_neighbors": 5,
+    "local_feature": "layer2 adaptively pooled to 14x14, yielding 196 local 512D tokens per image",
+    "local_model": "StandardScaler, whitened PCA-64, distance to 256 MiniBatchKMeans real prototypes, image q95 aggregation",
+    "local_pca_dimension": 64,
+    "local_prototypes": 256,
+    "local_fit_patch_sample": 32768,
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "score": {
+    "primary": "S_visual_union",
+    "definition": "fixed beta=1 smooth maximum of robust-real-calibrated global kNN and local-prototype distances",
+    "branch_fit": "score-blind hash half of each threshold-calibration source",
+    "threshold_calibration": "the disjoint other half",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "learned_fusion_weights": false
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before every GenImage fake and every Chameleon image"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator block after the real-only gate",
+    "chameleon": "two historical disjoint blocks with no target calibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "AIGC-label-free one-class detection on a frozen externally pretrained visual representation",
+    "not_allowed": [
+      "calling the backbone self-supervised or label-free because ImageNet class labels trained it",
+      "calling this from-scratch real-only representation learning",
+      "using any fake label for PCA, prototypes, branch scaling, union, or threshold",
+      "claiming an untouched Chameleon source"
+    ]
+  }
+}

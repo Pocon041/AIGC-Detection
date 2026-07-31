@@ -1,0 +1,136 @@
+{
+  "name": "Cross-kernel real-only Nyquist-loss surrogate projection",
+  "version": "2.0-frozen",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261461,
+  "objective": "Test whether the v1 real-image low-pass direction transfers across downsampling kernels and disjoint real images, while separating detector utility from Nyquist-specific attribution with a Gaussian-blur negative control.",
+  "parents": [
+    {"path": "run_realonly_nyquist_surrogate_v2.py", "sha256": "230f78cf37aead275eadae4c509fcc7bc63350d12224e572f605e3d7db7c17db"},
+    {"path": "run_realonly_nyquist_surrogate.py", "sha256": "159a823f53157c084657227c6080d541cf4ee68b6ecd74c05b8a81b6aef4ba06"},
+    {"path": "realonly_nyquist_surrogate_protocol.json", "sha256": "a4526f1c853df7f77e5d24e5fa2ffc905a960f1168ba305ba56e6caa0cdc18b3"},
+    {"path": "outputs/realonly_nyquist_surrogate/real_only_metrics.json", "sha256": "7150661de256b35fb2332950c2dfcfa5fdb2efa024f1c0a1834b2645b2886c45"},
+    {"path": "run_cise_p3_dev.py", "sha256": "47d6145f4eddc730e232e6f6fd4f79e1ebb2e5f4049a003ddf51add13c20bc39"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "cyclo_pilot/conditional_spectral.py", "sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"},
+    {"path": "cyclo_pilot/codec_match.py", "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"},
+    {"path": "outputs/cise_p3_dev/conditional_predictor.pt", "sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888"},
+    {"path": "outputs/realonly_visual_oc_expanded/real_manifest.csv", "sha256": "794ecc38891f0de373ed354b3cb97fc7f82174130a88691accf7071ce8db9110"},
+    {"path": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv", "sha256": "4bbdd08146a2cda65cb092c98eceb1ab97dde120e5223a05de806193b7022d41"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/cise_p3_dev/genimage_development_features.csv", "sha256": "0f8e4fe1a913c57b7b4c8a3678c7b72082bfba7d87e00638a8ae2e0fb24e0bc2"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "historical_design_context": {
+    "v1_genimage_macro_auroc": 0.7527,
+    "v1_chameleon_combined_auroc": 0.6649,
+    "consequence": "v2 is development motivated by known v1 outcomes, not an independent confirmation"
+  },
+  "data": {
+    "real_metadata": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+    "real_original_features": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv",
+    "genimage_features": "outputs/cise_p3_dev/genimage_development_features.csv",
+    "chameleon_block_a_features": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_features": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "predictor": {
+    "checkpoint": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "architecture": "unchanged frozen CISE-P3 19-64-64-5 real-only conditional mean predictor",
+    "refit": false,
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "input_codec_control": "one common JPEG quality-75 4:2:0 roundtrip",
+    "surrogate_order": "center-cropped RGB is downsampled and upsampled before the same single final JPEG roundtrip",
+    "upsampling_filter": "Pillow bicubic for every surrogate pipeline",
+    "pillow_version": "11.2.1",
+    "reducing_gap": null,
+    "pixel_alignment": "Pillow resize defaults",
+    "test_time_surrogate": false
+  },
+  "surrogate_projection": {
+    "source_balanced_split": "within each reference-fit source, sort one SHA-256 key and assign rows [0,128) to direction fit and [128,256) to surrogate gate",
+    "images_per_source": 128,
+    "factors": [2, 4],
+    "fit_kernels": ["lanczos_bicubic", "bicubic_bicubic"],
+    "validation_kernels": ["box_bicubic"],
+    "kernel_definitions": {
+      "lanczos_bicubic": "Pillow Lanczos downsample and bicubic upsample",
+      "bicubic_bicubic": "Pillow bicubic downsample and bicubic upsample",
+      "box_bicubic": "Pillow BOX integer-area downsample and bicubic upsample"
+    },
+    "representation": "unchanged frozen 45-dimensional CISE-P3 image residual summary",
+    "fit_effect": "paired surrogate-minus-original median divided by reference-real MAD for three sources crossed with two factors and two fit kernels",
+    "minimum_stable_effect": 0.10,
+    "maximum_real_source_shift": 1.0,
+    "minimum_kernel_balance": 0.25,
+    "coordinate_rule": "common nonzero sign across every fit source-kernel-factor group plus all three numeric gates",
+    "weight": "two-level semantic-family and within-family L1 normalization using capped minimum fit effect",
+    "semantic_families": [
+      "tail marginal",
+      "ultratail marginal",
+      "high-fraction marginal",
+      "entropy marginal",
+      "concentration marginal",
+      "spatial autocorrelation",
+      "cross-target correlation"
+    ],
+    "validation_kernel_affects_coordinates_or_weights": false,
+    "fake_directed_coordinate_selection": false
+  },
+  "surrogate_gate": {
+    "selected_coordinates_at_least": 3,
+    "selected_semantic_families_at_least": 2,
+    "each_validation_variant_pair_auroc_at_least": 0.85,
+    "each_source_variant_paired_win_rate_at_least": 0.70,
+    "validation_sign_agreement_at_least": 0.90,
+    "strict_validation_coordinate_fraction_at_least": 0.80,
+    "fit_kernel_direction_cosine_at_least": 0.80,
+    "validation_kernel_direction_cosine_at_least": 0.80,
+    "failure_action": "stop before hashing or reading any GenImage fake feature or Chameleon feature file"
+  },
+  "negative_control": {
+    "gaussian_blur_radii": [1.0, 2.0],
+    "downsampling": false,
+    "specificity_auc_margin_at_least": 0.05,
+    "blocking_detector_evaluation": false,
+    "interpretation": "if the minimum heldout down-up AUROC does not exceed the maximum blur-only AUROC by 0.05, retain detector evaluation but label the mechanism generic low-pass rather than sampling-specific; passing supports selectivity only against these two frozen blur radii and is not a causal proof of Nyquist attribution"
+  },
+  "score": {
+    "primary": "S_nyquist_surrogate_v2",
+    "standardization": "reference-real median and MAD",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "additional_audit": "leave one registered real source out of scalar threshold calibration and report its heldout FPR",
+    "failure_action": "stop before hashing or reading any GenImage fake feature or Chameleon feature file"
+  },
+  "runtime": {"workers": 8},
+  "evaluation": {
+    "genimage": "the same fixed six-generator development block used by v1",
+    "chameleon": "the same two historical disjoint blocks; neither Chameleon real nor fake participates in current fitting or calibration",
+    "dda_coco": "excluded",
+    "method_change_after_v2_results": false
+  },
+  "claim_boundary": {
+    "allowed": "development evidence that an AIGC-label-free low-pass surrogate direction transfers across downsampling kernels and disjoint real images",
+    "not_allowed": [
+      "calling v2 an independent confirmation because v1 test outcomes motivated it",
+      "calling Chameleon previously unseen; only current fitting and calibration are zero-shot",
+      "claiming sampling-specific or Nyquist-specific attribution if the Gaussian-blur control fails",
+      "treating a passed fixed-radius Gaussian-blur control as causal proof of Nyquist attribution",
+      "claiming any generator upsampler equals a Pillow kernel",
+      "using the box-bicubic validation kernel to fit coordinates or weights",
+      "using GenImage or Chameleon labels to select coordinates, signs, thresholds, or kernels",
+      "using Chameleon real images for calibration"
+    ]
+  }
+}

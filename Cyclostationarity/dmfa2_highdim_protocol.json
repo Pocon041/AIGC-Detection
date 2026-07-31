@@ -1,0 +1,97 @@
+{
+  "name": "DMFA2 structured 24D conditional high-frequency tube",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261421,
+  "objective": "Test whether the five-dimensional P3/DMFA bottleneck hid transferable tube violations by expanding H to 24 strictly high-frequency radial-angular and within-band shape descriptors while keeping L, codec control, real-only selection, and a fixed tangent-normal union unchanged.",
+  "parents": [
+    {"path": "run_dmfa2_highdim.py", "sha256": "884c32f6649ff6ecf5284212fa3bc7788f607c30397c36b73834465c9d885412"},
+    {"path": "cyclo_pilot/conditional_spectral_highdim.py", "sha256": "ebfafd500e16531fb1f04da9e49b7ac6e5f9ae25356c04825cdab42c06c72457"},
+    {"path": "cyclo_pilot/codec_match.py", "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"},
+    {"path": "outputs/cise_p2_dev/real_only_features.csv", "sha256": "0c802bc0595363243582bfaa5a8661ccfb2dc8718899bfe1f53d231264cf50ce"},
+    {"path": "outputs/cise_p2_dev/genimage_development_features.csv", "sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/cise_p2_dev/real_only_features.csv",
+    "genimage_evaluation_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "chameleon_block_a_metadata": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_metadata": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "common JPEG quality 75 with 4:2:0 subsampling",
+    "patch_size": 16,
+    "patch_stride": 16,
+    "context_dimension": 19,
+    "context": "unchanged P3 low-frequency context",
+    "target_dimension": 24,
+    "target": "12 log-energy cells from three radial by four angular bins over normalized frequency [0.45,0.75), two isotropic corner-band log energies over [0.75,1.01], and entropy plus top-25-percent concentration for all five radial bands",
+    "low_high_overlap": false,
+    "high_frequency_lower_boundary": 0.45
+  },
+  "density_model": {
+    "architecture": "19-128-128 shared SiLU context encoder",
+    "hidden_dimension": 128,
+    "factor_geometry": "one global orthonormal tangent basis with context-dependent center, tangent scales, and isotropic normal scale",
+    "sigma_minimum": 0.05,
+    "tau_minimum": 0.02,
+    "unconditional_covariance_ridge": 0.001,
+    "loss": "exact FP32 Gaussian NLL",
+    "fake_images_used_for_fit_selection_or_calibration": 0,
+    "chameleon_images_used_for_fit_selection_or_calibration": 0
+  },
+  "model_candidates": [
+    {"name": "diag24", "rank": 0},
+    {"name": "gf24_r4", "rank": 4},
+    {"name": "gf24_r8", "rank": 8},
+    {"name": "gf24_r12", "rank": 12}
+  ],
+  "optimization": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 4096,
+    "maximum_epochs": 20,
+    "early_stopping_patience": 4,
+    "selection": "lowest per-image NLL on threshold-calibration real; choose the lowest-parameter factor model within one standard error of the best factor model"
+  },
+  "score": {
+    "primary": "S_geometry_union",
+    "definition": "fixed beta=1 smooth maximum of robust real-calibrated one-sided tangent and normal standardized energies",
+    "diagnostics": ["S_tube_union", "S_nll_high"],
+    "conditional_gain_in_tube_union": "unconditional full-Gaussian NLL minus conditional factor NLL, with low gain anomalous",
+    "branch_fit": "score-blind hash half of each threshold-calibration real source",
+    "threshold_calibration": "disjoint other hash half",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "learned_fusion_weights": false
+  },
+  "real_only_gate": {
+    "bootstrap_unit": "image",
+    "bootstrap_replicates": 2000,
+    "selected_minus_diagonal_nll_upper_ci_below": 0.0,
+    "selected_minus_unconditional_nll_upper_ci_below": 0.0,
+    "median_eigengap_at_least": 1.10,
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before reading every GenImage fake and every Chameleon image"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator block, read only after the real-only gate",
+    "chameleon": "two disjoint historical blocks, strict target-data exclusion and no recalibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "exploratory high-dimensional real-only conditional tube mechanism",
+    "not_allowed": [
+      "calling the global factor basis a nonlinear manifold tangent",
+      "calling Chameleon untouched after prior project stages",
+      "using target real images to change score center, scale, union, or threshold",
+      "claiming radial-angular bins prove a specific U-Net layer caused the signal"
+    ]
+  }
+}

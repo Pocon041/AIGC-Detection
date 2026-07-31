@@ -27,6 +27,11 @@ conda activate EIT
 python -m pytest -q
 ```
 
+部分冻结协议记录了实验当时的 Windows 数据集路径或 Hugging Face 本地
+权重路径。这些字段用于保留原始运行血缘，并不表示新机器可直接复用该
+绝对路径；迁移时应提供同一内容哈希对应的数据或权重。`PATCH_MIL_P0`
+仍是未批准正式 lock 的预备实验，缺少 lock 文件时按设计不可执行。
+
 ## 🔐 严格 zero-shot 状态
 
 现有 R1 使用过旧 Chameleon 真假样本，因此其互斥 Chameleon block
@@ -52,6 +57,20 @@ python -m pytest -q
 生成器假图。BigGAN 本地假图均为 128×128，因违反输入协议而不进行插值
 扩大。三个阶段均为固定训练轮数；GenImage validation 只报告，不选择
 检查点。
+
+## 📊 2026-07-31：SCPG-v4 Deep GMNQ 快速改造
+
+完整结果见
+[`SCPG_V4_DEEP_GMNQ_PILOT_20260731.md`](SCPG_V4_DEEP_GMNQ_PILOT_20260731.md)。
+在 1,498 张 GenImage 开发图上，线性 GMNQ 与残差 MLP 的固定等权融合
+将 Macro-AUROC 从 0.8279 提升到 0.8536；但在不使用目标域校准的历史
+Chameleon 512+512 block 上仅为 0.5318，低于 1.5K 线性 GMNQ 的
+0.5583。这说明非线性头主要学习了 GenImage 相关组合，不能作为当前
+zero-shot 方案保留。
+
+这一检测头使用了 GenImage fake 标签，因此完整方法不是 real-only；只有
+冻结的条件高频预测器保持 real-only。下一阶段将研究可微条件创新网络，
+避免把空间创新场手工压缩成 18 个标量后再独立分类。
 
 ## 📊 2026-07-30：codec-robust 多来源视觉专家与机制分工
 

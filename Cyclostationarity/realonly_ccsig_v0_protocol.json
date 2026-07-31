@@ -1,0 +1,129 @@
+{
+  "name": "Conditional Cross-scale Shared-Innovation Gain pilot",
+  "short_name": "CCSIG-v0",
+  "version": "0.1-frozen-pilot",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "hypothesis": "A decoder that repeatedly derives fine detail from shared coarse states leaves co-located dependence between adjacent-scale high-frequency innovations after a predictor trained on natural images has removed natural coarse-to-fine structure. The primary statistic is the deficit of real-model dependence removal, with an internal circular-shift control; it does not measure raw high-frequency energy or generic covariance anisotropy.",
+  "stop_rules": [
+    "stop before fake evaluation if any registered real-only gate fails",
+    "stop this branch if GenImage macro AUROC is below 0.65",
+    "stop this branch if either independent Chameleon block is at or below chance",
+    "do not tune shrinkage, lag, scale pairs, score sign, or fusion after fake results"
+  ],
+  "promotion_targets": {
+    "candidate_genimage_macro_auroc_min": 0.75,
+    "candidate_genimage_min_generator_auroc_min": 0.60,
+    "candidate_chameleon_each_block_auroc_min": 0.60,
+    "competitive_target_genimage_macro_auroc": 0.78,
+    "competitive_target_chameleon_combined_auroc": 0.68,
+    "interpretation": "The stop rules reject a dead mechanism cheaply. These promotion targets, not the stop rules, define whether the operator is worth extending or fusing."
+  },
+  "parent": {
+    "checkpoint": "D:\\OOD\\Cyclostationarity\\outputs\\csd_full_v4_imagenet_1k\\full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "split_manifest": "D:\\OOD\\Cyclostationarity\\outputs\\csd_full_v4_imagenet_1k\\split_manifest.json",
+    "split_manifest_sha256": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33",
+    "predictor_training": "real-only ImageNet nature; 1000 images; all predictor gates previously passed"
+  },
+  "real_reference": {
+    "manifest": "D:\\OOD\\Cyclostationarity\\outputs\\realonly_expanded_predictor\\real_manifest.csv",
+    "manifest_sha256": "3549316972cd5120a5b937596903f753b601821b073177af40d34b9b2f85b123",
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "div2k_train_hr",
+      "flickr2k_hr"
+    ],
+    "candidate_roles": [
+      "predictor_fit",
+      "predictor_validation",
+      "surrogate_validation",
+      "threshold_calibration",
+      "heldout_gate"
+    ],
+    "operator_fit_role": "CCSIG_operator_fit_repartition",
+    "threshold_role": "CCSIG_threshold_repartition",
+    "heldout_role": "CCSIG_heldout_repartition",
+    "external_real_role": "external_heldout_gate",
+    "per_source_limit": 32,
+    "selection": "pool the listed historical real roles, exclude every file-content SHA256 present in any parent predictor train, validation, white, calibration, or test-real role, sort by unsalted SHA256(path string), then take three consecutive disjoint groups of 32 per source for operator fit, threshold calibration, and heldout gate",
+    "cross_role_isolation": "exact file-content SHA256 must be disjoint across operator fit, threshold calibration, and heldout gate; pHash is audit-only",
+    "no_chameleon_real_for_fit_or_threshold": true
+  },
+  "representation": {
+    "input_resolution": 256,
+    "transform": "sym4 stationary wavelet transform inherited from the parent checkpoint",
+    "subband_order": [
+      "j1_D",
+      "j1_H",
+      "j1_V",
+      "j2_D",
+      "j2_H",
+      "j2_V",
+      "j3_D",
+      "j3_H",
+      "j3_V"
+    ],
+    "conditional_innovation": "r_cond=(H-mu(L))/s(L)",
+    "unconditional_innovation": "r_uncond=(H-mu_0)/s_0 using checkpoint real-only scalar target statistics",
+    "within_scale_whitening": "per-image regularized CCA; pooled whitening is not used because CCA is invariant to invertible within-block transforms",
+    "per_image_center": true,
+    "per_image_variance_normalization": "implicit in CCA",
+    "covariance_shrinkage": 0.05,
+    "relative_shift_yx": [
+      37,
+      53
+    ],
+    "shift_control": "circularly shift all three orientations of the coarser member of a scale pair by the fixed offset; this preserves every subband marginal and within-scale covariance while breaking co-location"
+  },
+  "score": {
+    "scale_pairs": [
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "primary": "T_ccsig",
+    "definition": "For branch b in {conditional,unconditional} and adjacent pair (s,t), compute regularized per-image CCA singular values q_i and the Gaussian-MI proxy I_b=-0.5 sum_i log(1-q_i^2), both aligned and with the fixed relative shift. D_b=I_b_aligned-I_b_shift isolates co-located dependence. T_pair=D_cond-D_uncond is the negative natural conditional-dependence gain; T_ccsig is the mean across (j1,j2) and (j2,j3).",
+    "direction": "higher means the natural-image predictor removed less co-located cross-scale dependence, hence more shared decoder-like innovation",
+    "singular_value_max": 0.999,
+    "real_quantile": 0.95,
+    "threshold": "maximum of source-specific 95th percentiles on threshold calibration real images"
+  },
+  "real_only_gates": {
+    "operator_fit_min_images_per_source": 24,
+    "threshold_min_images_per_source": 24,
+    "heldout_min_images_per_source": 24,
+    "heldout_overall_fpr_max": 0.05,
+    "heldout_each_source_fpr_max": 0.10,
+    "finite_fraction_required": 1.0,
+    "predictor_each_source_each_subband_nll_delta_below_zero": true,
+    "conditional_colocated_dependence_below_unconditional_both_pairs": "for the exact registered D_cond-D_uncond pair statistic, overall upper bootstrap CI is below zero and every registered source has a negative mean",
+    "two_stride_phase_spearman_min": 0.90,
+    "translation_check": "circularly shift all nine residual maps by the same offset; absolute score error <=1e-10",
+    "nonduplication_audit": "compare image-level T_ccsig against CRPT-E0 covariance anisotropy and effective-rank features wherever paths overlap; if absolute Spearman exceeds 0.90 and paired AUROC does not improve, classify as a repeated route"
+  },
+  "deferred_tests": {
+    "genimage_features": "D:\\OOD\\Cyclostationarity\\outputs\\cise_p3_dev\\genimage_development_features.csv",
+    "genimage_features_sha256": "0f8e4fe1a913c57b7b4c8a3678c7b72082bfba7d87e00638a8ae2e0fb24e0bc2",
+    "genimage_per_group_limit": 64,
+    "chameleon_a_scores": "D:\\OOD\\Cyclostationarity\\outputs\\cise_p3_confirmation\\scores.csv",
+    "chameleon_a_scores_sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5",
+    "chameleon_b_scores": "D:\\OOD\\Cyclostationarity\\outputs\\cise_p5_confirmation\\scores.csv",
+    "chameleon_b_scores_sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0",
+    "chameleon_per_label_limit": 128,
+    "chameleon_policy": "strict zero-shot and zero-calibration; A and B are reported separately before any pooled number"
+  },
+  "runtime": {
+    "device": "cuda_if_available",
+    "image_chunk_size": 8,
+    "inference_batch_size": 18,
+    "seed": 20260730
+  }
+}

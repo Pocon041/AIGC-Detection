@@ -1,0 +1,97 @@
+{
+  "name": "Real-only contrastive conditional mutual-information detector",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261451,
+  "objective": "Test whether a discriminator trained only to distinguish correct real low/high-frequency patch pairings from within-image shuffled pairings yields a more useful conditional-dependence anomaly score than absolute conditional likelihood.",
+  "parents": [
+    {"path": "run_realonly_cmi_contrastive.py", "sha256": "f23a5c39add7304341a41477b370459630fa3a422f53354639bcaf02f27d458b"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "cyclo_pilot/conditional_spectral.py", "sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"},
+    {"path": "cyclo_pilot/codec_match.py", "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"},
+    {"path": "prepare_visual_oc_expanded_real.py", "sha256": "fe2ff966b52629dbc9dc6b9a72aa9e3e860cbc4957871a6e21cda543d447c788"},
+    {"path": "outputs/realonly_visual_oc_expanded/real_manifest.csv", "sha256": "794ecc38891f0de373ed354b3cb97fc7f82174130a88691accf7071ce8db9110"},
+    {"path": "outputs/realonly_visual_oc_expanded/manifest_audit.json", "sha256": "55a2c81161b5ea8774f5442715d40e097dde1dbe9816c2634b1b7d7eefdcb282"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/cise_p2_dev/genimage_development_features.csv", "sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+    "real_counts_per_source": {
+      "reference_fit": 640,
+      "threshold_calibration": 256,
+      "heldout_gate": 128
+    },
+    "genimage_evaluation_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "chameleon_block_a_metadata": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_metadata": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "in-memory RGB JPEG quality 75 with 4:2:0 subsampling",
+    "patch_size": 16,
+    "patches_per_image": 256,
+    "context_dimension": 19,
+    "target_dimension": 5,
+    "context": "the frozen CSD low-frequency context plus position features",
+    "target": "the frozen five strictly high-frequency spectral descriptors"
+  },
+  "negative_sampling": {
+    "training": "one independently sampled nonzero cyclic target-patch shift per real image and epoch",
+    "validation_shift": 37,
+    "cross_image_negatives": false,
+    "rationale": "within-image shuffling preserves image-level frequency marginals and forces the network to learn local conditional alignment"
+  },
+  "compatibility_model": {
+    "family": "two-tower MLP with product and absolute-difference interaction",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 8192,
+    "maximum_epochs": 12,
+    "early_stopping_patience": 3,
+    "validation_shift": 37,
+    "loss": "balanced logistic noise-contrastive loss",
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "predictor_gate": {
+    "pair_auroc_at_least": 0.60,
+    "logit_margin_at_least": 0.10,
+    "failure_action": "stop before calibration and before reading every fake or Chameleon image"
+  },
+  "score": {
+    "primary": "S_cmi_margin_low",
+    "diagnostic": "S_cmi_positive_low",
+    "inference_shifts": [17, 53, 97, 149],
+    "definition": "negative robust z-score of mean true-pair logit minus mean within-image shuffled-pair logit",
+    "branch_fit": "hash-half of threshold-calibration real images",
+    "threshold_calibration": "disjoint hash-half of threshold-calibration real images",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before every GenImage fake and every Chameleon image"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator block after both real-only gates",
+    "chameleon": "two historical disjoint blocks with no target calibration after both real-only gates",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "exploratory AIGC-label-free conditional-dependence detector with strict Chameleon data exclusion",
+    "not_allowed": [
+      "calling the noise-contrastive logit an exact mutual-information estimate",
+      "using fake labels to choose shifts, architecture, thresholds, or score orientation",
+      "using Chameleon real images for fitting, calibration, or thresholds",
+      "calling this an untouched Chameleon confirmation because earlier project stages saw the source"
+    ]
+  }
+}

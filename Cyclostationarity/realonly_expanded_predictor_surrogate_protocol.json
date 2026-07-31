@@ -1,0 +1,153 @@
+{
+  "name": "Expanded-source real-only conditional predictor and cross-kernel degradation surrogate",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261472,
+  "objective": "Determine whether source-balanced real-image coverage, without changing the conditional model architecture, improves a fully refit real-only generic low-pass surrogate detector while preserving registered and external-real fixed-threshold control.",
+  "parents": [
+    {"path": "run_realonly_expanded_predictor_surrogate.py", "sha256": "bfb8d44bc0e336b993d62531a90c4bf1ddb00cba91879380acd0b46749405ab4"},
+    {"path": "prepare_realonly_expanded_predictor_manifest.py", "sha256": "d298e04c39a54b903dd1c6275c987714b9954f581eba753e863da21f8585038f"},
+    {"path": "outputs/realonly_expanded_predictor/real_manifest.csv", "sha256": "3549316972cd5120a5b937596903f753b601821b073177af40d34b9b2f85b123"},
+    {"path": "outputs/realonly_expanded_predictor/manifest_audit.json", "sha256": "4995940533e7b8153a32fbf6f35f853765564c4fb13826df45ee9c148d4f869e"},
+    {"path": "outputs/realonly_expanded_predictor/near_duplicate_pairs.json", "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+    {"path": "run_cise_p3_dev.py", "sha256": "47d6145f4eddc730e232e6f6fd4f79e1ebb2e5f4049a003ddf51add13c20bc39"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "run_realonly_nyquist_surrogate.py", "sha256": "159a823f53157c084657227c6080d541cf4ee68b6ecd74c05b8a81b6aef4ba06"},
+    {"path": "run_realonly_nyquist_surrogate_v2.py", "sha256": "230f78cf37aead275eadae4c509fcc7bc63350d12224e572f605e3d7db7c17db"},
+    {"path": "cyclo_pilot/conditional_spectral.py", "sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"},
+    {"path": "cyclo_pilot/codec_match.py", "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"},
+    {"path": "outputs/cise_p3_dev/conditional_predictor.pt", "sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv", "sha256": "5ea8aed4925c52bc550289adffe1aea4dc5e8edfede1c9f038beccb01a2088ce"},
+    {"path": "outputs/realonly_nyquist_surrogate_v2/chameleon_a_scores.csv", "sha256": "0fec9d8495391017ab7c6b98c300a24a0c7f87bcdedc11fba1b5337f4112888c"},
+    {"path": "outputs/realonly_nyquist_surrogate_v2/chameleon_b_scores.csv", "sha256": "f907ba4aa12e512a3e168d51608773d980ea78b5bdec6d6c5a2054c00d67a91e"}
+  ],
+  "historical_design_context": {
+    "old_predictor_training_images": 384,
+    "old_predictor_validation_relative_mse_improvement": 0.7460109542,
+    "old_realonly_surrogate_genimage_macro_auroc": 0.7527364095,
+    "old_realonly_surrogate_chameleon_combined_auroc": 0.6648988724,
+    "cross_kernel_v2_genimage_macro_auroc": 0.7439982096,
+    "cross_kernel_v2_chameleon_combined_auroc": 0.6687774658,
+    "status": "development motivated by known prior outcomes, not independent confirmation"
+  },
+  "data": {
+    "real_manifest": "outputs/realonly_expanded_predictor/real_manifest.csv",
+    "expected_internal_counts_per_source": {
+      "predictor_fit": 400,
+      "predictor_validation": 100,
+      "surrogate_validation": 100,
+      "threshold_calibration": 100,
+      "heldout_gate": 100
+    },
+    "external_real_gate": "100 DIV2K-valid HR images, absent from fitting and threshold calibration",
+    "genimage_metadata": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv",
+    "chameleon_a_metadata": "outputs/realonly_nyquist_surrogate_v2/chameleon_a_scores.csv",
+    "chameleon_b_metadata": "outputs/realonly_nyquist_surrogate_v2/chameleon_b_scores.csv"
+  },
+  "code_identity": {
+    "conditional_spectral_sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f",
+    "codec_match_sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "one common JPEG quality-75 4:2:0 roundtrip",
+    "patch_size": 16,
+    "patch_stride": 16,
+    "patches_per_image": 256,
+    "pillow_version": "11.2.1"
+  },
+  "conditional_predictor": {
+    "training_images": "400 per source from ImageNet, COCO-train, LSUN, Flickr2K-HR, and DIV2K-train-HR; 2000 total",
+    "source_balancing": "exactly equal image and patch count per source",
+    "context_dimension": 19,
+    "target_dimension": 5,
+    "architecture": "unchanged MLP 19-64-64-5 with SiLU activations",
+    "loss": "SmoothL1 on robust-standardized targets",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 4096,
+    "epochs": 20,
+    "mixed_precision": false,
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "predictor_gate": {
+    "sources": ["coco_train", "imagenet", "lsun", "flickr2k_hr", "div2k_train_hr"],
+    "old_sources": ["coco_train", "imagenet", "lsun"],
+    "new_sources": ["flickr2k_hr", "div2k_train_hr"],
+    "validation_images_per_source": 100,
+    "old_predictor_checkpoint": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "bootstrap_unit": "image, stratified by source",
+    "bootstrap_replicates": 1000,
+    "source_macro_mse_gain_lower_ci_above_zero": true,
+    "targets_improved_per_source_at_least": 4,
+    "new_sources_old_minus_new_raw_mse_lower_ci_above_zero": true,
+    "old_source_relative_mse_noninferiority_at_most": 0.02,
+    "failure_action": "stop before surrogate fitting and before reading any fake or Chameleon metadata or image"
+  },
+  "surrogate_projection": {
+    "images_per_source": 100,
+    "factors": [2, 4],
+    "fit_kernels": ["lanczos_bicubic", "bicubic_bicubic"],
+    "validation_kernels": ["box_bicubic"],
+    "common_upsampling_filter": "Pillow bicubic",
+    "minimum_stable_effect": 0.10,
+    "maximum_real_source_shift": 1.0,
+    "minimum_kernel_balance": 0.25,
+    "coordinate_rule": "common sign over five sources crossed with two fit kernels and two factors",
+    "weight": "frozen v2 semantic-family-balanced capped minimum-effect weights",
+    "fake_directed_coordinate_selection": false
+  },
+  "surrogate_gate": {
+    "selected_coordinates_at_least": 3,
+    "selected_semantic_families_at_least": 2,
+    "each_validation_variant_pair_auroc_at_least": 0.85,
+    "each_source_variant_paired_win_rate_at_least": 0.70,
+    "validation_sign_agreement_at_least": 0.90,
+    "strict_validation_coordinate_fraction_at_least": 0.80,
+    "fit_kernel_direction_cosine_at_least": 0.80,
+    "validation_kernel_direction_cosine_at_least": 0.80,
+    "failure_action": "stop before reading or hashing deferred fake or Chameleon parents"
+  },
+  "negative_control": {
+    "gaussian_blur_radii": [1.0, 2.0],
+    "specificity_auc_margin_at_least": 0.05,
+    "blocking_detector_evaluation": false,
+    "interpretation": "failure fixes the mechanism label to generic low-pass surrogate, not sampling-specific or Nyquist-specific"
+  },
+  "score": {
+    "primary": "S_expanded_real_surrogate",
+    "standardization": "source-balanced predictor-fit real median and MAD",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile across five internal calibration sources",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "external_div2k_valid_fpr_at_most": 0.10,
+    "additional_audit": "leave each internal source out of threshold calibration and report its heldout FPR",
+    "failure_action": "stop before reading or hashing deferred fake or Chameleon parents"
+  },
+  "runtime": {"workers": 8},
+  "evaluation": {
+    "genimage": "same six-generator development block, read once after all real-only gates",
+    "chameleon": "two historical blocks with no real or fake fitting and no target calibration",
+    "dda_coco": "excluded"
+  },
+  "claim_boundary": {
+    "allowed": "development evidence about whether broader source-balanced real training improves a fully real-only generic low-pass surrogate detector",
+    "not_allowed": [
+      "calling the complete historical P3 detector real-only",
+      "Nyquist-specific attribution if the Gaussian-blur control fails",
+      "independent or fully unseen Chameleon confirmation",
+      "using Flickr2K or DIV2K as representative of all web imagery",
+      "universal fixed-threshold coverage under arbitrary source shift",
+      "using GenImage or Chameleon labels to fit the predictor, coordinate set, weights, or threshold"
+    ]
+  }
+}

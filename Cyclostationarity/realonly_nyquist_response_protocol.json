@@ -1,0 +1,79 @@
+{
+  "name": "Real-only Nyquist counterfactual-response geometry",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261481,
+  "objective": "Detect abnormal spectral reserve by applying the same factor-2 antialiased downsample-upsample intervention at inference and measuring whether the resulting conditional-spectrum feature response deviates from source-specific real-image response manifolds.",
+  "parents": [
+    {"path": "run_realonly_nyquist_response.py", "sha256": "5642f6e3780aa659db241c4184ecc604ce363accf38bccfaad08db2da09708ec"},
+    {"path": "run_realonly_nyquist_surrogate.py", "sha256": "159a823f53157c084657227c6080d541cf4ee68b6ecd74c05b8a81b6aef4ba06"},
+    {"path": "run_cise_p3_dev.py", "sha256": "47d6145f4eddc730e232e6f6fd4f79e1ebb2e5f4049a003ddf51add13c20bc39"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "cyclo_pilot/conditional_spectral.py", "sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"},
+    {"path": "cyclo_pilot/codec_match.py", "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"},
+    {"path": "outputs/cise_p3_dev/conditional_predictor.pt", "sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888"},
+    {"path": "outputs/realonly_visual_oc_expanded/real_manifest.csv", "sha256": "794ecc38891f0de373ed354b3cb97fc7f82174130a88691accf7071ce8db9110"},
+    {"path": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv", "sha256": "4bbdd08146a2cda65cb092c98eceb1ab97dde120e5223a05de806193b7022d41"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/cise_p3_dev/genimage_development_features.csv", "sha256": "0f8e4fe1a913c57b7b4c8a3678c7b72082bfba7d87e00638a8ae2e0fb24e0bc2"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+    "real_original_features": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv",
+    "genimage_features": "outputs/cise_p3_dev/genimage_development_features.csv",
+    "chameleon_block_a_features": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_features": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "predictor": {
+    "checkpoint": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "architecture": "frozen real-only CISE-P3 conditional mean predictor",
+    "refit": false
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "base_view": "common JPEG quality-75 4:2:0",
+    "intervention": "center-cropped RGB factor-2 Lanczos downsample and upsample followed by one common JPEG quality-75 4:2:0 roundtrip",
+    "response": "45-dimensional degraded-minus-base CISE-P3 residual-feature vector"
+  },
+  "response_geometry": {
+    "fit_images_per_source": 128,
+    "fit_sources": ["imagenet", "coco_train", "lsun"],
+    "standardization": "pooled response median and MAD",
+    "pca_rank": 12,
+    "source_model": "one Ledoit-Wolf Gaussian per registered real source in fixed PCA coordinates",
+    "distance": "minimum source Mahalanobis distance divided by PCA rank",
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "score": {
+    "primary": "S_nyquist_response",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile on disjoint expanded-real calibration",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before reading every GenImage fake and Chameleon image"
+  },
+  "runtime": {"workers": 8},
+  "evaluation": {
+    "genimage": "fixed six-generator block after the real-only gate",
+    "chameleon": "two historical disjoint blocks without target calibration after the real-only gate",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "real-only intervention-response anomaly pilot testing whether generated images have abnormal frequency reserve",
+    "not_allowed": [
+      "claiming Lanczos exactly reproduces a generator upsampling block",
+      "claiming causal identification of a U-Net architecture",
+      "using fake labels to choose PCA rank, distance, orientation, or threshold",
+      "using Chameleon real images for fitting or calibration"
+    ]
+  }
+}

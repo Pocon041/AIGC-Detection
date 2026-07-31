@@ -1,0 +1,319 @@
+{
+  "name": "Real-only conditional image texture surprise pilot",
+  "short_name": "realonly_cits",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "objective": "Evaluate a source-robust real-only CITS score built from conditional full-map wavelet residuals, with all representation, density, offset, threshold, and false-positive gates fixed before any later detector evaluation.",
+  "seeds": {
+    "manifest_selection": 2026073001,
+    "predictor_gate_bootstrap": 2026073002,
+    "density_reference_ties": 2026073003,
+    "reporting_bootstrap": 2026073004
+  },
+  "parents": [
+    {
+      "path": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+      "sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+      "use": "frozen conditional full-map predictor"
+    },
+    {
+      "path": "outputs/csd_full_v4_imagenet_1k/split_manifest.json",
+      "sha256": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33",
+      "use": "exclusive ImageNet real-image source and predictor-fit exclusion"
+    },
+    {
+      "path": "outputs/realonly_expanded_predictor/real_manifest.csv",
+      "sha256": "3549316972cd5120a5b937596903f753b601821b073177af40d34b9b2f85b123",
+      "use": "exclusive source for four additional registered-real domains"
+    },
+    {
+      "path": "prepare_cits_real_manifest.py",
+      "sha256": "5551ae765e59a51fface32c248a1581c6011b782581dfcbb4ab20924cd710140",
+      "use": "frozen manifest builder"
+    }
+  ],
+  "data": {
+    "output_manifest": "outputs/realonly_cits/real_manifest.csv",
+    "output_manifest_sha256": "00aac77cd997327896bf2b72f77bb1b0ccc189d109111e06a96eda908de64cf3",
+    "output_manifest_audit": "outputs/realonly_cits/manifest_audit.json",
+    "output_manifest_audit_sha256": "f07ed6467ea5f6a78e1971fd10756d9f21b17dd77577ca3acc38a600406c60da",
+    "runner_manifest_identity_check": "verify both frozen output SHA256 values before parsing either manifest artifact or loading any image",
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "images_per_source": 384,
+    "total_images": 1920,
+    "roles_per_source": {
+      "predictor_gate": 32,
+      "density_reference": 160,
+      "patch_calibration": 80,
+      "threshold_calibration": 56,
+      "heldout_gate": 56
+    },
+    "imagenet": {
+      "allowed_split_keys": ["white", "calibration", "test_real"],
+      "required_count_per_key": 128,
+      "required_total": 384,
+      "excluded_checkpoint_split_keys": ["pred_train", "pred_validation"],
+      "overlap_with_excluded_paths_required": 0,
+      "other_image_sources_allowed": false
+    },
+    "registered_real_sources": {
+      "parent": "outputs/realonly_expanded_predictor/real_manifest.csv",
+      "allowed": ["coco_train", "lsun", "flickr2k_hr", "div2k_train_hr"],
+      "required_label": "real",
+      "other_parent_rows_ignored": true
+    },
+    "separation": {
+      "duplicate_paths_allowed": false,
+      "duplicate_content_sha256_allowed": false,
+      "cross_role_maximum_allowed_phash_hamming_similarity_distance": 2,
+      "cross_role_pairs_at_distance_at_most_2_required": 0,
+      "identity_audit_scope": "all five sources jointly"
+    }
+  },
+  "preprocessing": {
+    "decode": "Pillow ImageOps.exif_transpose followed by conversion to RGB",
+    "eligibility": "EXIF-oriented image width and height must both be at least 256 pixels",
+    "image_size": [256, 256],
+    "resize": "none",
+    "crop": "direct deterministic 256x256 center crop from the EXIF-oriented RGB image",
+    "rgb_numeric_representation": "float32 RGB divided by 255",
+    "color": "luma only",
+    "luma_definition": "float32 Y = 0.299*R + 0.587*G + 0.114*B from RGB/255",
+    "wavelet_transform": {
+      "type": "2D stationary wavelet transform",
+      "wavelet": "sym4",
+      "level": 3,
+      "boundary": "periodization_implicit_in_pywt_swt2",
+      "norm": true,
+      "trim_approx": false,
+      "retained_subbands": [
+        "j1_D", "j1_H", "j1_V",
+        "j2_D", "j2_H", "j2_V",
+        "j3_D", "j3_H", "j3_V"
+      ],
+      "retained_subband_count": 9,
+      "approximation_coefficients_used": "true_for_context_only",
+      "approximation_context_levels": [1, 2, 3]
+    },
+    "border_crop_pixels_each_side": 32,
+    "analysis_region": [192, 192],
+    "patch": {
+      "height": 16,
+      "width": 16,
+      "overlap": false,
+      "base_stride": 16,
+      "full_patches_only": true,
+      "base_offset_patch_count_per_image": 144
+    },
+    "offsets_yx": [[0, 0], [0, 4], [4, 0], [4, 4]]
+  },
+  "predictor_gate": {
+    "role": "predictor_gate",
+    "images_per_source": 32,
+    "conditional_prediction": "the frozen checkpoint full-map conditional mean for each of the nine retained subbands",
+    "unconditional_baseline": "the checkpoint training-set marginal target mean for the same subband; no pilot image is used to fit the baseline",
+    "unit_metric": "per-image per-subband relative squared-error gain, 1 - conditional_MSE / max(unconditional_MSE, 1e-12), on the cropped 192x192 coefficient map",
+    "bootstrap": {
+      "unit": "image",
+      "stratification": "source",
+      "replicates": 2000,
+      "interval": "two-sided percentile 95 percent",
+      "primary_aggregate": "mean within source followed by equal-weight mean over five sources"
+    },
+    "pass": {
+      "source_macro_gain_lower_confidence_bound_strictly_above": 0.0,
+      "subbands_with_positive_mean_gain_per_source_at_least": 6,
+      "subband_denominator_per_source": 9
+    },
+    "failure_action": "stop before fitting residual scales, context bins, covariance models, empirical nulls, or a threshold"
+  },
+  "residual_definition": {
+    "raw_residual": "SWT detail coefficient minus frozen full-map conditional mean at the same pixel and subband",
+    "scale_fit_role": "density_reference",
+    "global_center": "one fixed coordinate median per subband, pooled with exactly equal patch contribution from every source",
+    "scale": "one fixed global MAD scale per subband about its fixed global coordinate median, pooled with exactly equal patch contribution from every source",
+    "scale_formula": "max(1.4826 * median(abs(raw_residual - global_coordinate_median)), mad_floor)",
+    "mad_floor": 1e-8,
+    "source_specific_residual_scales": false,
+    "patch_feature_per_subband": "log(epsilon + mean(clip(((raw_residual - global_coordinate_median) / global_MAD)^2, 0, 16)))",
+    "epsilon": 1e-8,
+    "squared_residual_clip_upper": 16.0,
+    "patch_vector_dimension": 9
+  },
+  "conditional_density": {
+    "fit_role": "density_reference",
+    "images_per_source": 160,
+    "context_scalar": "log(epsilon + patch mean of squared horizontal and vertical first differences from SWT approximation maps at feature indices 0, 3, and 6, averaged equally over the three levels)",
+    "context_approximation_feature_indices": [0, 3, 6],
+    "context_gradient_directions": ["horizontal_first_difference", "vertical_first_difference"],
+    "context_bins": {
+      "rule": "quartiles fitted separately for each source using only base-offset density-reference patches",
+      "quantiles": [0.25, 0.5, 0.75],
+      "bins_per_source": 4,
+      "edge_convention": "left-closed and right-open except the final bin, which is closed",
+      "ties": "stable order by manifest selection_order and patch raster index"
+    },
+    "model": {
+      "one_model_per": "source and context bin",
+      "estimator": "LedoitWolf",
+      "input": "nine-dimensional residual-energy patch vector",
+      "location": "coordinate median of density-reference patch vectors",
+      "covariance_input": "patch vector minus the frozen coordinate median",
+      "ledoit_wolf_assume_centered": true,
+      "distance": "squared Mahalanobis distance from the frozen coordinate median under the fitted LedoitWolf precision"
+    },
+    "reference_gate": {
+      "base_offset_only": true,
+      "minimum_density_reference_patch_vectors_per_source_context_bin": 5000,
+      "all_20_source_bin_models_must_pass": true,
+      "failure_action": "stop before empirical-null and threshold calibration"
+    }
+  },
+  "empirical_null": {
+    "role": "patch_calibration",
+    "images_per_source": 80,
+    "separation_from_density_fit": true,
+    "pool": "Mahalanobis distances calibrated separately by source, context bin, and offset",
+    "shared_across_offsets": "base-offset context edges, coordinate-median locations, and LedoitWolf precision matrices are frozen once and shared by all four offsets",
+    "patch_p_value": "(1 + count of calibration distances greater than or equal to the observed distance) / (N + 1)",
+    "tail": "upper",
+    "interpolation": "none",
+    "context_out_of_range": "assign to the nearest extreme context bin",
+    "calibration_count_gate": {
+      "grouping": "source, context bin, and offset",
+      "expected_pool_count": 80,
+      "minimum_calibration_distances_per_pool": 1000,
+      "all_80_pools_must_pass": true,
+      "failure_action": "stop before offset, threshold, heldout, or downstream evaluation"
+    }
+  },
+  "cits_score": {
+    "patch_combination": {
+      "test": "one-sided Berk-Jones",
+      "p_value_screen": "include ordered patch p-values less than or equal to 0.1 only",
+      "formula": "max over eligible k with k/n > p_(k) of n * [q*log(q/p_(k)) + (1-q)*log((1-q)/(1-p_(k)))], q=k/n",
+      "empty_or_no_positive_term": 0.0
+    },
+    "source_robustness": "for each offset, score the image under all five source/context density systems and take the minimum source score",
+    "offset_aggregation": "median of the four minimum-source offset scores",
+    "primary_score_name": "CITS",
+    "larger_is_more_surprising": true
+  },
+  "offset_gate": {
+    "role": "threshold_calibration",
+    "anchor_offset_yx": [0, 0],
+    "comparison_offsets_yx": [[0, 4], [4, 0], [4, 4]],
+    "spearman": {
+      "computed_within": "each source and comparison offset against the anchor",
+      "minimum_over_all_15_comparisons_at_least": 0.90
+    },
+    "location_difference": {
+      "calibration_mad": "1.4826 * median absolute deviation of anchor CITS within the same source, floored at 1e-8",
+      "statistic": "median absolute paired score difference divided by calibration MAD",
+      "maximum_over_all_15_comparisons_at_most": 0.25
+    },
+    "failure_action": "stop before threshold calibration"
+  },
+  "threshold": {
+    "role": "threshold_calibration",
+    "images_per_source": 56,
+    "per_source_quantile": 0.95,
+    "empirical_quantile_method": "higher",
+    "fixed_threshold": "maximum of the five source-specific empirical 95th quantiles",
+    "positive_comparison": "CITS > fixed_threshold",
+    "post_freeze_retuning_allowed": false
+  },
+  "real_only_gate": {
+    "role": "heldout_gate",
+    "images_per_source": 56,
+    "pass": {
+      "source_balanced_overall_false_positive_rate_at_most": 0.05,
+      "each_source_false_positive_rate_at_most": 0.10,
+      "leave_one_source_out_false_positive_rate_at_most": 0.10
+    },
+    "leave_one_source_out": "for each source, omit that source's threshold-calibration quantile, take the maximum quantile of the other four sources, and evaluate only the omitted source's heldout images",
+    "all_conditions_required": true,
+    "failure_action": "stop and report a failed real-only pilot"
+  },
+  "downstream_evaluation": {
+    "deferred_until": "predictor, reference-bin, offset, fixed-threshold heldout, and leave-one-source-out real-only gates have all passed",
+    "pre_gate_file_access_allowed": false,
+    "datasets": {
+      "genimage": {
+        "score_csv": "outputs/realonly_nyquist_surrogate/genimage_scores.csv",
+        "required_columns": ["path", "label", "generator", "S_nyquist_surrogate"],
+        "expected_structure": "the frozen six-generator development block with real and non-real rows and generator identifiers"
+      },
+      "chameleon_a": {
+        "score_csv": "outputs/realonly_nyquist_surrogate/chameleon_a_scores.csv",
+        "required_columns": ["path", "label", "generator", "S_nyquist_surrogate"],
+        "expected_structure": "historical block A with real and non-real rows; disjoint from block B"
+      },
+      "chameleon_b": {
+        "score_csv": "outputs/realonly_nyquist_surrogate/chameleon_b_scores.csv",
+        "required_columns": ["path", "label", "generator", "S_nyquist_surrogate"],
+        "expected_structure": "historical block B with real and non-real rows; disjoint from block A"
+      }
+    },
+    "runtime_identity": "after every real-only gate passes, compute and record SHA256 for each exact deferred CSV before parsing it; the preregistration does not pre-open or pre-hash these files",
+    "row_join": "one-to-one normalized path match between fresh CITS scores and each v1 score table",
+    "genimage_reporting": "overall AUROC, fixed-threshold rates, per-generator AUROC, six-generator macro AUROC, and minimum-generator AUROC",
+    "chameleon_reporting": "block A, block B, and concatenated historical-block AUROC and fixed-threshold rates",
+    "chameleon_use": "historical zero-calibration evaluation only; neither block may change any CITS fit, calibration, threshold, or gate",
+    "dda_coco": {
+      "enabled": false,
+      "file_access_allowed": false
+    },
+    "failure_action": "a missing column, unexpected sample structure, duplicate join key, parent hash-recording failure, or row mismatch invalidates downstream evaluation without changing real-only results"
+  },
+  "promotion_gate": {
+    "evaluated_only_after_downstream_identity_and_structure_checks": true,
+    "genimage_six_generator_macro_auroc_at_least": 0.744,
+    "chameleon_historical_combined_auroc_at_least": 0.669,
+    "maximum_allowed_auroc_decline_on_any_other_corresponding_reported_downstream_block_relative_to_v1": 0.02,
+    "v1_redundancy": {
+      "statistic": "absolute Spearman correlation between row-matched CITS and S_nyquist_surrogate scores",
+      "computed_separately_on": ["genimage", "chameleon_combined"],
+      "maximum_over_blocks_strictly_below": 0.85
+    },
+    "all_conditions_required": true,
+    "downstream_results_may_retune_cits": false
+  },
+  "execution_order": [
+    "verify parent hashes and build manifest",
+    "pass predictor gate",
+    "fit fixed global per-subband MAD scales",
+    "fit per-source context quartiles and 20 LedoitWolf models",
+    "pass minimum reference-bin count gate",
+    "form held-apart empirical upper-tail patch p-value pools",
+    "pass offset stability gate",
+    "freeze worst-source empirical threshold",
+    "pass heldout and leave-one-source-out real-only gates",
+    "only then hash, validate, and open the three exact deferred v1 score CSVs",
+    "report downstream metrics and apply the frozen promotion gate without retuning"
+  ],
+  "claim_boundary": {
+    "allowed": "A preregistered real-only pilot of conditional wavelet-residual surprise and fixed-threshold source robustness on five specified real-image sources.",
+    "not_allowed": [
+      "claiming universal source robustness",
+      "changing roles, offsets, bins, covariance estimator, score aggregation, or threshold after heldout inspection",
+      "using heldout images to fit residual scales, context bins, covariance models, empirical p-value pools, or thresholds",
+      "treating repeated patches from one image as independent units in image-level uncertainty estimates"
+    ]
+  },
+  "runtime": {
+    "numeric_dtype": "float64 for statistics and score construction",
+    "workers": 0,
+    "execution_device": "GPU when available",
+    "gpu_execution": "single-process sequential deterministic image processing",
+    "deterministic": true,
+    "parallel_image_processing_allowed": false
+  }
+}

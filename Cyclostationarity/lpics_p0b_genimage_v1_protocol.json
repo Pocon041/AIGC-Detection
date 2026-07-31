@@ -1,0 +1,225 @@
+{
+  "name": "LPICS P0b one-shot frozen GenImage evaluation",
+  "short_name": "lpics_p0b_genimage_v1",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "objective": "Perform one score-blind readout of the completely frozen real-only LPICS P0b NODC operator on one pre-existing, content-locked GenImage cohort.",
+  "preregistration_status": "Frozen after P0b real-only PASS and evaluation-freeze PASS, after score-blind target file identity registration, and before any LPICS P0b target descriptor, score, AUROC, FPR, or TPR was computed.",
+  "claim_boundary": {
+    "allowed": "A content-disjoint and generator-unseen GenImage transfer test of one real-only fitted operator.",
+    "not_allowed": [
+      "strict real-domain zero-shot, because ImageNet real content from other images participated in real-only fitting",
+      "causal proof that every generator exhibits a fixed Nyquist artifact",
+      "selection, calibration, thresholding, sign orientation, descriptor repair, or model repair from GenImage",
+      "using Q75 sensitivity results in the Go/No-Go decision",
+      "using Chameleon or DDA-COCO in this executable"
+    ]
+  },
+  "parents": {
+    "p0b_evaluation_freeze": {
+      "path": "outputs/realonly_lpics_p0b/evaluation_freeze_v1.json",
+      "sha256": "ff20ea9f0051625cd19a7f0e0ffd5ce40514b41ffbafe658eb9d2324539f4947"
+    },
+    "p0b_real_metrics": {
+      "path": "outputs/realonly_lpics_p0b/real_only_metrics.json",
+      "sha256": "352b59265e302e0a5b944a17ea0e30584d36982813ebaf5388632e545b43742d"
+    },
+    "p0b_model": {
+      "path": "outputs/realonly_lpics_p0b/lpics_nodc_model.npz",
+      "sha256": "dfcb224ac8f63d5b0dfa3b84d6d4cefce365323e8b0196dd2a9d7a1d149a6b4d"
+    },
+    "p0b_protocol": {
+      "path": "lpics_p0b_protocol_v1.json",
+      "sha256": "36d264a6c90bece26dda8c9c2ca8531815daefbf26ebb2c747bf86e8043b1fc3"
+    },
+    "p0_protocol": {
+      "path": "lpics_p0_protocol_v1.json",
+      "sha256": "a8030b1d37a46240951dec27ee581af1b05650e4a7f6d3db3efadb50a8d92425"
+    },
+    "predictor_checkpoint": {
+      "path": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+      "sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142"
+    },
+    "p0b_real_crosswalk": {
+      "path": "outputs/realonly_lpics_p0b/real_crosswalk.csv",
+      "sha256": "64a076aecd148d5b0f3fb1d1d62b1ed493ceff69430079716495d34c4c48f6de"
+    },
+    "genimage_manifest": {
+      "path": "outputs/lpics_p0b_genimage_v1/manifest.csv",
+      "sha256": "8673d43a432de971ec08215e5f09a395536ea998ed7555d50494d5fd7b5b4478"
+    },
+    "genimage_manifest_audit": {
+      "path": "outputs/lpics_p0b_genimage_v1/manifest_audit.json",
+      "sha256": "c7788fb7d4d84a8eaaa67e56b4390cce160388eaef95cf0df5719fe66653ab3a"
+    },
+    "manifest_builder": {
+      "path": "prepare_lpics_p0b_genimage_v1_manifest.py",
+      "sha256": "f99bb6732c3b7c0626f01d9ee1f3a18c90c5024b807eb6e9389ccb8b91fa5995"
+    }
+  },
+  "access_boundary": {
+    "genimage_fit_or_calibration_allowed": false,
+    "genimage_real_threshold_recalibration": false,
+    "genimage_model_or_feature_selection": false,
+    "chameleon": "forbidden",
+    "dda_coco": "disabled",
+    "failure_repair_from_fake": false,
+    "formal_runner_target_surface": "the single registered GenImage manifest only"
+  },
+  "cohort": {
+    "rows": 896,
+    "real_rows": 128,
+    "fake_rows": 768,
+    "fake_generators": 6,
+    "fake_rows_per_generator": 128,
+    "fake_generator_order": [
+      "adm",
+      "glide",
+      "midjourney",
+      "sdv5",
+      "vqdm",
+      "wukong"
+    ],
+    "columns": [
+      "row_index",
+      "path",
+      "label",
+      "generator",
+      "content_sha256",
+      "file_size_bytes",
+      "source_format",
+      "suffix",
+      "oriented_width",
+      "oriented_height"
+    ],
+    "allowed_image_root": "D:/Genimage-Tiny",
+    "manifest_semantic_sha256": "d076b4098e6b8c0e12dd08d3d5dab763710ff5d1e2c01d57436fb87a0e4e33c5",
+    "ordered_content_fingerprint": "c49e9e88567802e7a56f602a2db58ae9d4415f8d37b915c0fc402ac2f1c6bb6c",
+    "selection": "exact historical 896-row development cohort, selected before this operator or its target scores existed",
+    "parent_feature_columns_loaded": false,
+    "path_and_content_duplicates_allowed": false,
+    "required_overlap_with_720_registered_p0b_real_contents": 0,
+    "missing_or_failed_image_policy": "fail the complete evaluation; never skip or replace a row"
+  },
+  "views": {
+    "primary": "native",
+    "diagnostic": "q75",
+    "diagnostic_participates_in_go_no_go": false,
+    "native": {
+      "name": "native_center_crop_256",
+      "pipeline": "EXIF transpose, RGB conversion, no resize, integer-centered 256 crop, BT.601 luma",
+      "reason": "identical input domain to the frozen real-only predictor, descriptor model, and threshold"
+    },
+    "q75": {
+      "name": "common_jpeg_q75_420_sensitivity_only",
+      "pipeline": "same RGB center crop followed by Pillow JPEG roundtrip",
+      "quality": 75,
+      "subsampling": 2,
+      "decision_role": "codec sensitivity diagnostic only; cannot rescue or overturn native"
+    }
+  },
+  "operator": {
+    "input_resolution": 256,
+    "resize": false,
+    "luma_formula": "Y=0.299R+0.587G+0.114B after uint8 RGB decoding",
+    "predictor_checkpoint_frozen": true,
+    "predictor_internal_protocol_sha256": "7cfa99e8d7d9fc057caa220c20f6b1090c1e1a8fb4b5bcdccc94779fc24c8aad",
+    "signed_residual": "H-mu_hat(L)",
+    "predicted_scale_used": false,
+    "residual_shape": [
+      9,
+      192,
+      192
+    ],
+    "residual_normalization": "nine frozen P0 real median/MAD values",
+    "central_border_crop_each_side": 32,
+    "analysis_shape": [
+      9,
+      128,
+      128
+    ],
+    "descriptor": "90D shape-only ALR quantiles in the frozen P0b layout",
+    "descriptor_stride": 1,
+    "score_model": "fixed P0b NODC NPZ",
+    "numeric_score_dtype": "float64"
+  },
+  "score": {
+    "formula": "z=(f-c)W; z_perp=z-(zN^T)N; T=z_perp dot v",
+    "orientation": "fixed_signed_higher_is_fake",
+    "sign_flip_allowed": false,
+    "absolute_value_allowed": false,
+    "score_clamping_allowed": false,
+    "fixed_threshold": 2.1560594764083407,
+    "threshold_source": "P0b real-only reference_fit; maximum of five source Q95 higher quantiles",
+    "positive_comparison": "score > threshold",
+    "genimage_real_recalibration_allowed": false
+  },
+  "endpoints": {
+    "primary": [
+      "six generator-vs-shared-real signed AUROCs on native",
+      "unweighted mean of the six native AUROCs",
+      "minimum of the six native AUROCs"
+    ],
+    "fixed_threshold_reports": [
+      "native 128-real FPR",
+      "native overall 768-fake TPR",
+      "native TPR for each of six generators"
+    ],
+    "diagnostic": [
+      "the same AUROC/FPR/TPR table after common JPEG Q75 4:2:0",
+      "Q75 uses the native threshold without recalibration and has no decision authority"
+    ],
+    "auc_ties": 0.5,
+    "bootstrap_or_confidence_interval": "not used in the frozen decision"
+  },
+  "success_rule": {
+    "primary_view": "native",
+    "macro_auc_strictly_greater_than": 0.7527,
+    "historical_competitive_bar_note": "The numerical bar is the historical Nyquist v1 macro-AUROC; that method used its own Q75 preprocessing.",
+    "minimum_generator_auc_at_least": 0.6,
+    "all_required": true,
+    "q75_can_change_decision": false,
+    "failure_action": "Stop LPICS/NODC permanently for this project; do not tune or repair it from fake; pivot to the next preregistered real-only family.",
+    "success_action": "Only then permit a separate, still-frozen target-unadapted Chameleon runner."
+  },
+  "implementation_sha256": {
+    "run_realonly_lpics_p0.py": "f8035ccdc048091c8ab7b9bf1fc250022436117ace33d874774e664547757511",
+    "run_realonly_lpics_p0b.py": "97b7e026507db466afe75889712b08f3d82ce99dd0dcd558aab813425aa0dabe",
+    "cyclo_pilot/conditional_tail_scan.py": "1ed74de9bc77348978e725777723d051fff47fc1c15fa4ccbd48bddac660ab8e",
+    "cyclo_pilot/csd.py": "a3d568d5cb079821f96617982e760fa84d0367161effcfa6c28f8a1c795090fb",
+    "cyclo_pilot/csd_full_v3.py": "3866471cf6b93f10f7b3dedfff698eab36b9675b253d9e1db38260067901cf72",
+    "cyclo_pilot/codec_match.py": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32",
+    "cyclo_pilot/lpics.py": "686a39d3a0c675b6964ef804a885c2f6b10015c28abf841e49d11834753fda2c",
+    "cyclo_pilot/lpics_features.py": "574ee4cf74982e0a6de10f70e8b389d5764fdfc64376bada6d6bc17423724d41",
+    "cyclo_pilot/lpics_multirate.py": "4a32897c775f2efb117c3c5dcb0cbe2e8f67356352785b07501fe1a6230cbef7",
+    "cyclo_pilot/lpics_nodc.py": "18c68291c63d901447db94598cbdcaac412c11334a30e14e2b5d304424846ba8",
+    "cyclo_pilot/lpics_contrast.py": "9862320724f84103d340e23e10ac5bacf3c3c4cbf533d13f9d95bbfe5f14ed5a"
+  },
+  "cache": {
+    "schema": "lpics-p0b-genimage-descriptor-v1",
+    "payload": "90D descriptor plus per-subband invalid and total counts; no score",
+    "identity": "content, view, protocol, manifest, freeze, checkpoint, model, operator, implementation and runtime versions",
+    "write": "atomic NPZ replacement",
+    "read": "strict complete identity and payload fingerprint validation",
+    "stale_reuse": false,
+    "interruption_policy": "descriptor caches may resume; target scores and metrics are written only after both views complete"
+  },
+  "output": {
+    "directory": "outputs/lpics_p0b_genimage_v1_eval",
+    "one_shot": true,
+    "refuse_if_scores_or_metrics_already_exist": true,
+    "files": [
+      "scores.csv",
+      "metrics.json",
+      "report.md",
+      "cache_descriptors/"
+    ]
+  },
+  "process_audit": {
+    "formal_runner_chameleon_surface": false,
+    "formal_runner_dda_coco_surface": false,
+    "prior_design_audit_incident": "Before this protocol, one read-only broad text search matched pre-existing lines containing the word Chameleon. No Chameleon image, structure, score, or metric was parsed or used. The formal runner is path-whitelisted and this incident is disclosed rather than counted as formal target evaluation.",
+    "runner_binding": "The final evaluator embeds this protocol SHA256; its own SHA256 is recorded in the prelaunch document and result metrics to avoid a circular self-hash."
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "name": "SRN-CPL N1 native contextual masked Student-t development gate",
+  "short_name": "srn_cpl_n1_dev",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "development_real_only_non_unlocking",
+  "objective": "Test whether a fixed local range neighbourhood improves null conditional prediction beyond an independently trained equal-capacity null-only model on held-out registered real images.",
+  "motivation_from_n0": "N0 found positive marginal-to-full gain but negative range-specific gain. Its fitted range-null scatter correlations were near zero and its elliptical shared scale coupled absolute LL intensity to high-frequency scale incorrectly. N1 was pre-specified to add local range geometry and a nonlinear heteroscedastic Student-t factor; it is not a post-hoc score repair.",
+  "claim_boundary": {
+    "allowed": "A real-only development gate for the existence, calibration, and phase stability of a native local range/null conditional operator.",
+    "forbidden": [
+      "calling N1 a successful AIGC detector",
+      "using reused real roles to unlock a target evaluation",
+      "reading any fake, GenImage evaluation, Chameleon, or DDA-COCO image or score",
+      "choosing context size, levels, model width, score direction, or training length from fake results",
+      "interpreting a failed conditional gate as rejection of all Nyquist-constrained detector hypotheses"
+    ]
+  },
+  "parents": {
+    "real_crosswalk": {
+      "path": "outputs/realonly_lpics_p0/real_crosswalk.csv",
+      "sha256": "64a076aecd148d5b0f3fb1d1d62b1ed493ceff69430079716495d34c4c48f6de",
+      "rows": 720,
+      "required_label": "real"
+    },
+    "n0_metrics": {
+      "path": "outputs/realonly_srn_cpl_n0/metrics.json",
+      "sha256": "42a3dad4995e9d63bf02fc85dea40a2b9fea62c318c58c13758805e7d25453bb",
+      "required_result": "ANALYTIC_LOWER_BOUND_NOT_ESTABLISHED",
+      "use": "scientific failure record only; no N0 score or parameter initializes N1"
+    }
+  },
+  "data": {
+    "sources": ["imagenet", "coco_train", "lsun", "flickr2k_hr", "div2k_train_hr"],
+    "model_train_role": "scale_fit",
+    "model_train_images_per_source": 64,
+    "conditional_gate_role": "direction_fit",
+    "conditional_gate_images_per_source": 16,
+    "role_column": "lpics_role",
+    "reuse_boundary": "The historical 720-real crosswalk makes N1 a development experiment. If N1 passes, formal D0 must use new content-disjoint gate/calibration/reference/heldout real roles before any new GenImage cohort is created."
+  },
+  "preprocessing": {
+    "decode": "Pillow ImageOps.exif_transpose then RGB",
+    "crop": "native deterministic 256x256 center crop; no resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "haar": "orthonormal 2x2 Haar",
+    "levels": 3,
+    "recursive_phase_paths_by_level": [4, 16, 64],
+    "boundary": "wrap",
+    "range_context_size": 5,
+    "range_parameterization": "central range coefficient plus the other 24 range coefficients minus the central coefficient; fixed invertible linear reparameterization",
+    "training_coarse_stride": 8,
+    "gate_coarse_stride": 1,
+    "translation_audit_coarse_stride": 1,
+    "level_aggregation": "equal mean over levels",
+    "null_aggregation": "equal mean over target masks"
+  },
+  "standardization": {
+    "fit_role": "model_train only",
+    "per_level": true,
+    "location": "coordinate median",
+    "scale": "1.4826 times coordinate MAD",
+    "scale_floor": 0.001,
+    "applied_to": "25D reparameterized range context and 3D null coordinates",
+    "source_specific": false
+  },
+  "models": {
+    "degrees_of_freedom": 5.0,
+    "null_only_name": "N",
+    "full_name": "F",
+    "identical_initialization_seed": 2026073102,
+    "input": {
+      "mean_branch": "range25 + masked_null3 + target_onehot3 + level_onehot3 = 34",
+      "scale_branch": "range25 + masked_null3 + target_onehot3 + level_onehot3 = 34",
+      "target_slot": "always zero in masked_null3",
+      "N_range_input": "all 25 entries exactly zero after standardization",
+      "F_range_input": "standardized real range context"
+    },
+    "mean_network": [34, 64, 64, 1],
+    "scale_network": [34, 64, 64, 1],
+    "activation": "SiLU",
+    "scale": "softplus(raw_scale)+0.001",
+    "scale_floor": 0.001,
+    "upper_scale_audit_threshold": 20.0,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "epochs": 8,
+    "token_batch_size": 4096,
+    "target_expansion_per_token": 3,
+    "early_stopping": false,
+    "mixed_precision": false,
+    "loss_dtype": "FP32",
+    "gradient_clip_norm": 5.0,
+    "training_order_seed": 2026073103,
+    "N_and_F_training_order": "identical deterministic token order each epoch"
+  },
+  "conditional_gate": {
+    "bootstrap_unit": "image",
+    "bootstrap_stratification": "source",
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 2026073104,
+    "range_nll_gain": "mean N NLL minus mean F NLL, equal level and target weights",
+    "range_mse_gain": "within each level, mean squared error of N standardized-target location minus F standardized-target location; equal mean over levels, never average raw cross-scale MSE",
+    "shuffle_control": "within-image, within-level deterministic permutation of the entire 25D range context while null and target remain fixed",
+    "pass": {
+      "range_nll_gain_macro_lower_ci_strictly_above": 0.0,
+      "range_mse_gain_macro_lower_ci_strictly_above": 0.0,
+      "shuffle_penalty_macro_lower_ci_strictly_above": 0.0,
+      "range_nll_gain_source_mean_strictly_above": 0.0,
+      "range_nll_gain_positive_images_per_source_at_least": 10,
+      "maximum_scale_floor_fraction": 0.005,
+      "maximum_upper_scale_fraction": 0.005,
+      "maximum_translation_relative_difference": 1e-5,
+      "all_values_finite": true
+    },
+    "failure_label": "Conditional range/null operator not established",
+    "success_action": "Proceed only to a new-real formal D0 PIT/calibration/reference/heldout protocol; do not access target data."
+  },
+  "diagnostics_only": {
+    "raw_pit_coverages": [0.5, 0.8, 0.95],
+    "per_level_range_gain": true,
+    "per_target_range_gain": true,
+    "nll_gain_decomposition": "report N(mu_N,s_N) to hybrid(mu_F,s_N) mean contribution and hybrid(mu_F,s_N) to F(mu_F,s_F) scale contribution; neither is a gate or alternate score",
+    "training_loss_curves": true,
+    "N_vs_F_parameter_count": true
+  },
+  "implementation_hashes": {
+    "runner": "b43e5367a772f24c401d74190daca3dadb0c3b9489be179942ad6e2b018bf4f3",
+    "neural_core": "3aa778aac14eec4eb83904973b1c88580ef65075d0c2f6594af190574a8a97d6",
+    "range_null": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+  },
+  "run_policy": {
+    "one_shot_output": true,
+    "exclusive_lock": "outputs/realonly_srn_cpl_n1_dev/.run.lock",
+    "overwrite_existing_checkpoint_or_metrics": false,
+    "stale_lock_action": "audit the interrupted run before manually removing the lock; no automatic deletion"
+  },
+  "deferred_evaluation": {
+    "new_genimage_holdout": "forbidden",
+    "chameleon": "forbidden",
+    "dda_coco": "disabled"
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "name": "Conditional Innovation Mechanism Cone D0",
+  "short_name": "CIMC-D0-v1",
+  "version": "1.0-implementation-draft",
+  "created_at": "2026-07-31",
+  "locked": false,
+  "objective": "Test a strict real-only detector whose score is the whitened nonnegative-cone projection onto conditional-innovation deficiency, excess, and cross-scale transport directions learned only from paired real counterfactuals.",
+  "claim_boundary": {
+    "genimage": "development only",
+    "chameleon": "deferred fresh zero-shot and zero-calibration confirmation after a final successor is frozen",
+    "dda_coco": "disabled",
+    "fake_access_before_real_gate": false
+  },
+  "parents": {
+    "predictor": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "real_manifest": "outputs/realonly_cits/real_manifest.csv",
+    "real_manifest_audit": "outputs/realonly_cits/manifest_audit.json"
+  },
+  "seeds": {
+    "bootstrap": 2026073101,
+    "numeric_audit": 2026073102
+  },
+  "data_roles_per_source": {
+    "predictor_gate": 32,
+    "scale_fit": 64,
+    "direction_fit": 64,
+    "intervention_gate": 32,
+    "reference_fit": 80,
+    "threshold_calibration": 56,
+    "heldout_real_gate": 56
+  },
+  "role_mapping": {
+    "predictor_gate": "parent predictor_gate",
+    "scale_fit": "parent density_reference, source-local selection_order ranks 0:64",
+    "direction_fit": "parent density_reference, source-local selection_order ranks 64:128",
+    "intervention_gate": "parent density_reference, source-local selection_order ranks 128:160",
+    "reference_fit": "parent patch_calibration",
+    "threshold_calibration": "parent threshold_calibration",
+    "heldout_real_gate": "parent heldout_gate"
+  },
+  "preprocessing": {
+    "image_size": 256,
+    "crop": "deterministic center crop, no resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "swt": {
+      "family": "sym4",
+      "levels": 3,
+      "norm": true,
+      "bands": [
+        "j1_D", "j1_H", "j1_V",
+        "j2_D", "j2_H", "j2_V",
+        "j3_D", "j3_H", "j3_V"
+      ]
+    },
+    "evaluation_border": 32,
+    "map_shape": [9, 192, 192]
+  },
+  "innovation_calibration": {
+    "raw": "q=(H-mu_hat)/s_hat",
+    "center": "one pooled source-balanced pixel median per band on scale_fit",
+    "scale_squared": "equal-source mean of min((q-center)^2,16) on scale_fit",
+    "floor": 1e-8,
+    "calibrated": "r=(q-center)/scale"
+  },
+  "features": {
+    "dimension": 24,
+    "residual_square_clip": 16.0,
+    "clipped_gaussian_null_expectation": "m_c=1-2*a*phi(a)+2*(c-1)*(1-Phi(a)), a=sqrt(c)",
+    "per_band_raw_families": [
+      "mean 0.5*(min(r^2,16)-m_16)",
+      "P(abs(r)>=2)-P(abs(N(0,1))>=2)",
+      "q90-minus-median of circular dense 16x16 mean min(r^2,16)"
+    ],
+    "scale_law_transform": {
+      "applied_per_family_and_orientation": true,
+      "slope": "(j1-j3)/2",
+      "curvature": "j1-2*j2+j3",
+      "intercept_retained": false,
+      "output_dimension": 18
+    },
+    "cross_scale": {
+      "pairs": ["j1-j2", "j2-j3"],
+      "orientations": ["D", "H", "V"],
+      "value": "aligned normalized covariance minus mean shifted normalized covariance",
+      "control_shifts_yx": [[31, 47], [47, 31], [-31, 47], [31, -47]]
+    },
+    "numeric_dtype": "float64",
+    "common_translation_tolerance": 1e-10
+  },
+  "interventions": {
+    "fine_deficiency": {
+      "fit_strength": 0.5,
+      "gate_strength": 0.25,
+      "level_factors": "(1-lambda,1-lambda/2,1)"
+    },
+    "fine_excess": {
+      "fit_strength": 0.5,
+      "gate_strength": 0.25,
+      "level_factors": "(1+lambda,1+lambda/2,1)"
+    },
+    "cross_scale_transport": {
+      "fit_level_shifts_yx": [[17, 29], [0, 0], [-23, 11]],
+      "gate_level_shifts_yx": [[11, 19], [0, 0], [-17, 7]],
+      "same_shift_for_all_orientations_within_level": true
+    }
+  },
+  "reference_geometry": {
+    "coordinate_center": "median on reference_fit",
+    "coordinate_scale": "max(1.4826*MAD,1e-8) on reference_fit",
+    "coordinate_clip": [-8.0, 8.0],
+    "source_nuisance": "complete centered span of five reference_fit source centers, rank at most four",
+    "covariance": "LedoitWolf on nuisance-projected reference_fit features",
+    "whitening_eigenvalue_floor": 1e-8,
+    "direction_aggregation": "per-source median paired delta, unit normalize each source, equal-source mean, unit normalize",
+    "score": "squared norm of exact NNLS projection onto the three whitened rays"
+  },
+  "real_only_gates": {
+    "predictor": {
+      "conditional_mse_below_checkpoint_marginal_mse_all_45_source_band_cells": true,
+      "finite_positive_scale_required": true
+    },
+    "invariance": {
+      "maximum_common_translation_feature_error": 1e-10,
+      "invalid_rate": 0.0
+    },
+    "ray": {
+      "minimum_retained_norm": 0.25,
+      "minimum_pairwise_source_direction_cosine": 0.5
+    },
+    "intervention": {
+      "minimum_original_vs_reserved_intervention_auroc_each_ray": 0.8,
+      "positive_paired_median_score_change_every_source": true
+    },
+    "threshold": {
+      "source_quantile": 0.95,
+      "quantile_method": "higher",
+      "fixed_threshold": "maximum of five source quantiles"
+    },
+    "heldout": {
+      "maximum_source_balanced_overall_fpr": 0.05,
+      "maximum_each_source_fpr": 0.1,
+      "maximum_each_leave_one_source_out_fpr": 0.1
+    }
+  },
+  "downstream": {
+    "unlock_only_if_all_real_only_gates_pass": true,
+    "genimage": {
+      "dataset": "registered six-generator development block",
+      "report": [
+        "overall_auroc",
+        "macro_auroc",
+        "minimum_generator_auroc",
+        "per_generator_auroc",
+        "fixed_threshold_fpr",
+        "fixed_threshold_tpr"
+      ]
+    },
+    "chameleon": {
+      "historical_blocks_a_b_forbidden_as_fresh_confirmation": true,
+      "new_block_required": true,
+      "internal_threshold_unchanged": true,
+      "target_real_recalibration_forbidden": true
+    }
+  },
+  "implementation": {
+    "module": "cyclo_pilot/conditional_innovation_cone.py",
+    "runner": "run_realonly_cimc_d0_v1.py",
+    "tests": "test_conditional_innovation_cone.py",
+    "module_sha256": null,
+    "runner_sha256": null,
+    "tests_sha256": null,
+    "protocol_sha256_after_lock": null
+  }
+}

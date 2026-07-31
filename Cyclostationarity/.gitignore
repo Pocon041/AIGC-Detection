@@ -3,3 +3,13 @@ __pycache__/
 .pytest_cache/
 outputs/
 models/
+checkpoints/
+cache/
+runs/
+wandb/
+artifacts/
+logs/
+tmp/
+temp/
+results/
+tensorboard/

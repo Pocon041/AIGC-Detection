@@ -1,0 +1,81 @@
+{
+  "name": "DMFA1 single-tube conditional likelihood-gain detector",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261411,
+  "objective": "Replace absolute conditional density with the real-only conditional likelihood gain log p(H|L)-log p(H), and test a fixed image-level goodness-of-fit operator on a single rank-3 conditional factor tube.",
+  "parents": [
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "dmfa0_protocol.json", "sha256": "72aa46186c6b59b346bb5ca4b5d84b2b323b8aa3fab2cd35cf57d18fdf1f2cbb"},
+    {"path": "outputs/dmfa0/fa_r3.pt", "sha256": "7c3fd96c0c7cd2b08d186fea9717125f440ed90a7917de5640fc1cf1dca927a2"},
+    {"path": "outputs/dmfa0/transforms.npz", "sha256": "5718044352ab23fa08e7907b5497436a26c84352dd7f316ec26738bcae9429be"},
+    {"path": "outputs/dmfa0/real_only_metrics.json", "sha256": "ab0fb239909223e3db8f82f75fd6e28885382afee87e44b52376fcfa08d0d84d"},
+    {"path": "outputs/cise_p2_dev/real_only_features.csv", "sha256": "0c802bc0595363243582bfaa5a8661ccfb2dc8718899bfe1f53d231264cf50ce"},
+    {"path": "outputs/cise_p2_dev/genimage_development_features.csv", "sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "parent_model": {
+    "directory": "outputs/dmfa0",
+    "protocol": "dmfa0_protocol.json",
+    "checkpoint": "fa_r3.pt",
+    "spec": {"name": "fa_r3", "family": "factor", "components": 1, "rank": 3},
+    "selection_rationale": "single connected tube preserves a global tangent/normal interpretation; rank 3 is the best heldout-real NLL among the frozen K=1 factor candidates",
+    "fake_labels_used_to_fit_weights_or_parameters": 0
+  },
+  "data": {
+    "real_metadata": "outputs/cise_p2_dev/real_only_features.csv",
+    "genimage_evaluation_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "chameleon_block_a_metadata": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_metadata": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "codec_control": "common JPEG quality 75 with 4:2:0 subsampling",
+    "patch_size": 16,
+    "feature_change_from_dmfa0": false
+  },
+  "conditional_gain": {
+    "definition": "per-patch unconditional Gaussian NLL minus conditional rank-3 factor NLL",
+    "interpretation": "pointwise conditional information; small values indicate that low-frequency context does not explain high-frequency descriptors as it does for real images",
+    "unconditional_model": "full Gaussian fitted on reference-fit real H in the same robust coordinates",
+    "unconditional_covariance_ridge": 0.001
+  },
+  "image_operator": {
+    "channels": ["conditional_gain", "conditional_nll", "parallel_energy", "perp_energy"],
+    "per_channel_statistics": ["mean", "standard deviation", "q10", "median", "q90", "spatial neighbor autocorrelation"],
+    "distribution_tests": ["parallel chi-square PIT KS/CvM", "normal chi-square PIT KS/CvM"],
+    "feature_count": 28,
+    "one_class_model": "robust standardization followed by Ledoit-Wolf Gaussian Mahalanobis distance",
+    "image_model_fit": "score-blind hash half of each threshold-calibration real source",
+    "threshold_calibration": "the disjoint other hash half of each source"
+  },
+  "score": {
+    "primary": "S_joint_gof",
+    "diagnostics": ["S_gain_low", "S_gain_typicality"],
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile on disjoint calibration real images",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before reading every GenImage fake and Chameleon image"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator development block, read after the real-only gate",
+    "chameleon": "two historical disjoint blocks with no target calibration, read after the real-only gate",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "exploratory real-only conditional-dependence detector with strict Chameleon data exclusion",
+    "not_allowed": [
+      "calling this an untouched Chameleon confirmation because earlier project stages saw the source",
+      "claiming the rank-3 tube was chosen without knowledge of the DMFA0 post-hoc audit",
+      "using Chameleon real images for center, covariance, threshold, or score orientation",
+      "calling lower density fit a failure if conditional gain improves detection"
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "Real-only visual-local plus conditional-frequency geometry union",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261451,
+  "objective": "Combine two complementary AIGC-label-free mechanisms with no learned fusion: the expanded-real visual local prototype distance and the five-dimensional conditional frequency tangent-normal geometry, each recalibrated on the same expanded real images before a fixed smooth maximum.",
+  "parents": [
+    {"path": "run_realonly_visual_frequency_union.py", "sha256": "125e1bffb752e251733b016eb975ed4c76c8a7974020dc355618fe5bd6f3be08"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "dmfa0_protocol.json", "sha256": "72aa46186c6b59b346bb5ca4b5d84b2b323b8aa3fab2cd35cf57d18fdf1f2cbb"},
+    {"path": "outputs/dmfa0/fa_r3.pt", "sha256": "7c3fd96c0c7cd2b08d186fea9717125f440ed90a7917de5640fc1cf1dca927a2"},
+    {"path": "outputs/dmfa0/transforms.npz", "sha256": "5718044352ab23fa08e7907b5497436a26c84352dd7f316ec26738bcae9429be"},
+    {"path": "realonly_visual_oc_expanded_protocol.json", "sha256": "3bc6680569455dc7eb7e9ef76701b964f989ab9fff7d8bb42840891c72639e94"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_only_metrics.json", "sha256": "e3c41ad77456cc6a63ced7666cee32f40e470de945a28093a290b12c8b6eb220"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_branch_fit_scores.csv", "sha256": "b5251a5c075b760c2800bad43c35504ba88edec791b72bdaf59c1d774a0ed875"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_calibration_scores.csv", "sha256": "6526839b6f0bf07e5208f11fce956cc0663413a13690127cbf2c7bb0feb1e687"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_heldout_scores.csv", "sha256": "4d769f41ddc8f31e8ea2b0259bd9f9efef01eb3b31be26f07994317a3ad8a755"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/dmfa1_conditional_gain/genimage_scores.csv", "sha256": "d5cedbccd8a2e3ea70862c1d816aeba90bbdc64f8a7f9b3d294f5ae0388b4990"},
+    {"path": "outputs/dmfa1_conditional_gain/chameleon_a_scores.csv", "sha256": "faed896dbf37c82e8a2032e335fd4ae7a6c864bbd0b15e157b03c46e18865938"},
+    {"path": "outputs/dmfa1_conditional_gain/chameleon_b_scores.csv", "sha256": "ac1290fe37a1e67b451e986c494cebc91b3f128c4d47ec708fc79246ba69b508"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/genimage_scores.csv", "sha256": "0e7b057078610fa5b2d535f7b9e86f8a268680814a4966885ab70df0d15842d5"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/chameleon_a_scores.csv", "sha256": "6ef6a20e88b43a579102ae0c152e75eb7eb48d43ff115ba8e64ab1523930d5d8"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/chameleon_b_scores.csv", "sha256": "d18a6b9e9d2ac97ac5a58479b7a5d4fbb591481bb1d7d83c437115bf3d7788e7"}
+  ],
+  "real_scores": {
+    "branch_fit": "outputs/realonly_visual_oc_expanded_run/real_branch_fit_scores.csv",
+    "calibration": "outputs/realonly_visual_oc_expanded_run/real_calibration_scores.csv",
+    "heldout": "outputs/realonly_visual_oc_expanded_run/real_heldout_scores.csv"
+  },
+  "evaluation_scores": {
+    "genimage": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/genimage_scores.csv",
+      "frequency": "outputs/dmfa1_conditional_gain/genimage_scores.csv"
+    },
+    "chameleon_a": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/chameleon_a_scores.csv",
+      "frequency": "outputs/dmfa1_conditional_gain/chameleon_a_scores.csv"
+    },
+    "chameleon_b": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/chameleon_b_scores.csv",
+      "frequency": "outputs/dmfa1_conditional_gain/chameleon_b_scores.csv"
+    }
+  },
+  "mechanisms": {
+    "frequency": "frozen K=1 rank-3 conditional factor model; tangent and normal image means are separately robust-standardized on expanded branch-fit real and smooth-maxed",
+    "visual": "frozen expanded-real local prototype q95 distance, robust-standardized on the same branch-fit real",
+    "cross_mechanism_calibration": "the raw frequency geometry union is robust-standardized once more before cross-mechanism fusion",
+    "fake_labels_used": 0,
+    "learned_parameters_in_fusion": 0
+  },
+  "score": {
+    "primary": "S_vf_union",
+    "definition": "fixed beta=1 smooth maximum of calibrated frequency-geometry and visual-local evidence",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile on expanded real calibration",
+    "orientation_search": false,
+    "weight_search": false,
+    "temperature_search": false
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before hashing or reading any deferred fake/test score file"
+  },
+  "evaluation": {
+    "genimage": "six-generator fixed block",
+    "chameleon": "two historical disjoint blocks, no target real calibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "exploratory fixed union of two independently real-only fitted mechanisms",
+    "not_allowed": [
+      "claiming the complementarity hypothesis was formed before seeing every individual branch result",
+      "calling the visual backbone label-free",
+      "using Chameleon real images for calibration",
+      "claiming untouched target-source confirmation"
+    ]
+  }
+}

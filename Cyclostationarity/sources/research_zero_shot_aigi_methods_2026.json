@@ -1,0 +1,66 @@
+{
+  "lookup_date": "2026-07-30",
+  "purpose": "Current primary-source audit for real-only and zero-shot AI-generated image detection; used for positioning and baseline selection, not detector tuning.",
+  "queries": [
+    "AI generated image detection real-only one-class zero-shot paper GenImage",
+    "CVPR WACV 2026 single-class conditional-likelihood RAW-RGB zero-shot generated image detection"
+  ],
+  "results": [
+    {
+      "title": "Zero-Shot Detection of AI-Generated Images",
+      "authors": "Davide Cozzolino, Giovanni Poggi, Matthias Niessner, Luisa Verdoliva",
+      "venue_year": "ECCV 2024",
+      "url": "https://arxiv.org/abs/2409.15875",
+      "method_note": "ZED trains a lossless multi-resolution conditional pixel probability model using real images only and detects through image surprise/entropy. This is the closest established baseline to conditional innovation modeling."
+    },
+    {
+      "title": "General and Domain-Specific Zero-shot Detection of Generated Images via Conditional Likelihood",
+      "authors": "Roy Betser, Omer Hofman, Roman Vainshtein, Guy Gilboa",
+      "venue_year": "WACV 2026",
+      "url": "https://openaccess.thecvf.com/content/WACV2026/html/Betser_General_and_Domain-Specific_Zero-shot_Detection_of_Generated_Images_via_Conditional_WACV_2026_paper.html",
+      "method_note": "CLIDE preserves directional structure through conditional likelihood in a domain-aligned subspace. Its domain-specific mode uses real target-domain samples, so it must be separated from strict zero-calibration Chameleon evaluation."
+    },
+    {
+      "title": "Leveraging Arbitrary Data Sources for AI-Generated Image Detection Without Sacrificing Generalization",
+      "authors": "Qinghui He, Haifeng Zhang, Xiuli Bi, Bo Liu, Chi-Man Pun, Bin Xiao",
+      "venue_year": "CVPR Findings 2026",
+      "url": "https://openaccess.thecvf.com/content/CVPR2026F/html/He_Leveraging_Arbitrary_Data_Sources_for_AI-Generated_Image_Detection_Without_Sacrificing_CVPRF_2026_paper.html",
+      "method_note": "Single-class attribution modeling constructs a compact attribution space from either real-only or fake-only training data, making it a direct recent comparator for our real-only setting."
+    },
+    {
+      "title": "Zero-shot Detection of AI-Generated Image via RAW-RGB Alignment",
+      "authors": "Haiwei Wu, Fengpeng Li, Zhilin Tu, Yuanman Li, Xiong Li, Jiantao Zhou",
+      "venue_year": "CVPR 2026",
+      "url": "https://openaccess.thecvf.com/content/CVPR2026/papers/Wu_Zero-shot_Detection_of_AI-Generated_Image_via_RAW-RGB_Alignment_CVPR_2026_paper.pdf",
+      "method_note": "Uses physical camera/ISP consistency and explicitly studies remapping, compression, noise, blur, and scaling. It supports acquisition innovation as a complementary mechanism beyond decoder frequency artifacts."
+    },
+    {
+      "title": "Diversity over Uniformity: Rethinking Representation in Generated Image Detection",
+      "authors": "Qinghui He, Haifeng Zhang, Qiao Qin, Bo Liu, Xiuli Bi, Bin Xiao",
+      "venue_year": "CVPR 2026",
+      "url": "https://openaccess.thecvf.com/content/CVPR2026/html/He_Diversity_over_Uniformity_Rethinking_Representation_in_Generated_Image_Detection_CVPR_2026_paper.html",
+      "method_note": "Shows that reliance on a small number of salient forgery cues harms unseen-generator generalization; motivates a mechanism cone with diverse, non-collapsed evidence rather than a single fitted direction."
+    },
+    {
+      "title": "Detecting Compressed AI-Generated Images via Phase Spectrum Robustness",
+      "authors": "Kai Li, Wenqi Ren, Wei Wang, Xiaochun Cao",
+      "venue_year": "CVPR 2026",
+      "url": "https://openaccess.thecvf.com/content/CVPR2026/html/Li_Detecting_Compressed_AI-Generated_Images_via_Phase_Spectrum_Robustness_CVPR_2026_paper.html",
+      "method_note": "A compression-robust phase-spectrum competitor relevant to the failure of raw marginal-frequency operators."
+    },
+    {
+      "title": "AI-generated Image Detection: Passive or Watermark?",
+      "authors": "Moyang Guo et al.",
+      "venue_year": "CVPR Workshops 2026",
+      "url": "https://openaccess.thecvf.com/content/CVPR2026W/SAFE/html/Guo_AI-generated_Image_Detection_Passive_or_Watermark_CVPRW_2026_paper.html",
+      "method_note": "Benchmarks passive and watermark detectors under common and adversarial perturbations; useful for setting the honest deployment boundary of any passive detector."
+    },
+    {
+      "title": "GenImage: A Million-Scale Benchmark for Detecting AI-Generated Image",
+      "authors": "Mingjian Zhu et al.",
+      "venue_year": "NeurIPS Datasets and Benchmarks 2023",
+      "url": "https://papers.nips.cc/paper_files/paper/2023/hash/f4d4a021f9051a6c18183b059117e8b5-Abstract-Datasets_and_Benchmarks.html",
+      "method_note": "Primary benchmark definition; reported numbers must distinguish its cross-generator protocols, subsets, preprocessing, AUROC, accuracy, and training supervision."
+    }
+  ]
+}

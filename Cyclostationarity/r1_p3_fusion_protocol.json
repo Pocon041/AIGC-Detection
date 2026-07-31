@@ -1,0 +1,160 @@
+{
+  "name": "R1 + P3 generator-robust fusion development",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261341,
+  "objective": "Test whether the supervised multi-source R1 visual expert and the P3 conditional spectral expert can be combined without using any Chameleon score for fusion formula, parameter, weight, or threshold selection.",
+  "parents": [
+    {
+      "path": "run_r1_p3_fusion.py",
+      "sha256": "f83ba4605e0d0bf577f4c8de5aa9d33b41b812ef38091b57d7f2f08d37bb9985"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/codec_robust_multisource.pt",
+      "sha256": "92c5a07c919944956a65fa6ff307aacca95c6c228567365a6d322c4e302f7120"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/registered_real_scores.csv",
+      "sha256": "4b7ee28ed13ec5aba50012bbe37d202311933cdffed0943a762c4ac0b2f744e2"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/genimage_scores.csv",
+      "sha256": "b4661b3309d7521808d2bf8327cdcd1631e230718a25b6a404bf652ce9c06c80"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/old_chameleon_scores.csv",
+      "sha256": "e22c908d4ebabf3a607216a87db9b8fd034111ce4d6641c53a0f496fd609b7d7"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/p3_confirmation_scores.csv",
+      "sha256": "edc3954e43a5c89092c8d379875233f1baf1aa5f6e2993590fa37439908174ee"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/p5_holdout_scores.csv",
+      "sha256": "1b41a00cb2afe724ba2a17dafdb755d808fa846b441f6cc5438bd22cf12d0b75"
+    },
+    {
+      "path": "outputs/cise_p3_dev/projection.npz",
+      "sha256": "c7085a911fb36397cd82eb7809068a26e9b70ab3722e13cb3d0da106babce799"
+    },
+    {
+      "path": "outputs/cise_p3_dev/genimage_train_features.csv",
+      "sha256": "6689f7502f1516fc4e0488c15c73631573f2b622799b54844fd5ceb42232c412"
+    },
+    {
+      "path": "outputs/cise_p3_dev/genimage_development_scores.csv",
+      "sha256": "c8c0acf0c80c8bcd2e38c6d0ad66ee03e1acd6352eed322c3b5dfd77830ee47a"
+    },
+    {
+      "path": "outputs/cise_p3_confirmation/scores.csv",
+      "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"
+    },
+    {
+      "path": "outputs/cise_p3_on_p5_holdout/scores.csv",
+      "sha256": "27f84c8a9727a93127deeb385019ee577aa51ba159e0f2c63f13faaf347882dc"
+    },
+    {
+      "path": "outputs/cise_p1/model.npz",
+      "sha256": "b3fe4110152193a5ba21cdafff693f4e371883a33eb315292e05c8580d295b72"
+    },
+    {
+      "path": "outputs/cise_p0/genimage_train_features.csv",
+      "sha256": "9e2f655d661ac567280fcd321387041d32a99f88c85d4411be7047b1b48fe66e"
+    },
+    {
+      "path": "outputs/operator_bank_v1/chameleon_scores.csv",
+      "sha256": "e9f55b5421d44e8f885c476cb0d31841f0f1f753fc8061530889d857ddedc33e"
+    }
+  ],
+  "data": {
+    "r1_checkpoint": "outputs/codec_robust_multisource/codec_robust_multisource.pt",
+    "registered_real_scores": "outputs/codec_robust_multisource/registered_real_scores.csv",
+    "p3_projection": "outputs/cise_p3_dev/projection.npz",
+    "p3_train_features": "outputs/cise_p3_dev/genimage_train_features.csv",
+    "p1_model": "outputs/cise_p1/model.npz",
+    "p1_train_scores": "outputs/cise_p0/genimage_train_features.csv",
+    "r1_genimage_development": "outputs/codec_robust_multisource/genimage_scores.csv",
+    "p3_genimage_development": "outputs/cise_p3_dev/genimage_development_scores.csv",
+    "r1_chameleon_old": "outputs/codec_robust_multisource/old_chameleon_scores.csv",
+    "p3_chameleon_old": "outputs/operator_bank_v1/chameleon_scores.csv",
+    "r1_chameleon_p3": "outputs/codec_robust_multisource/p3_confirmation_scores.csv",
+    "p3_chameleon_p3": "outputs/cise_p3_confirmation/scores.csv",
+    "r1_chameleon_p5": "outputs/codec_robust_multisource/p5_holdout_scores.csv",
+    "p3_chameleon_p5": "outputs/cise_p3_on_p5_holdout/scores.csv"
+  },
+  "real_calibration": {
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun"
+    ],
+    "standardization": "pooled equal-count threshold-calibration real median and 1.4826 MAD, clipped to [-8,8]",
+    "threshold": "maximum source-specific 95th higher empirical quantile",
+    "chameleon_real_used": 0,
+    "gate": {
+      "overall_fpr_at_most": 0.05,
+      "each_source_fpr_at_most": 0.1
+    }
+  },
+  "selection": {
+    "fit_data": "frozen GenImage training block only",
+    "validation": "leave one fake generator out; the 128 GenImage train-real images are hash-split into 64 fusion-fit and 64 fusion-validation images",
+    "primary": "maximize minimum held-out-generator AUROC",
+    "secondary": "maximize macro held-out-generator AUROC, then prefer lower complexity",
+    "chameleon_labels_used": 0,
+    "candidates": {
+      "linear_alphas": [
+        0.05,
+        0.1,
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5
+      ],
+      "soft_or_taus": [
+        0.25,
+        0.5,
+        1.0,
+        2.0
+      ],
+      "include_max": true,
+      "positive_logistic_l2": [
+        0.001,
+        0.01,
+        0.1,
+        1.0
+      ]
+    },
+    "approval": {
+      "minimum_generator_auc_gain_over_r1": 0.005,
+      "maximum_macro_auc_drop_from_r1": 0.005
+    }
+  },
+  "evaluation": {
+    "genimage": "independent fixed 128 real + 128 fake per generator development block",
+    "chameleon": "three retrospective same-image audits only; never used for fusion selection",
+    "bootstrap_replicates": 2000,
+    "metrics": [
+      "AUROC",
+      "average precision",
+      "fixed-threshold real FPR",
+      "fixed-threshold fake TPR",
+      "balanced accuracy",
+      "paired AUROC delta confidence intervals"
+    ]
+  },
+  "claim_boundary": {
+    "allowed": "exploratory evidence about whether a generator-robust R1+P3 score-level fusion improves over either frozen branch",
+    "not_allowed": [
+      "calling R1 or the fusion Chameleon zero-shot because R1 used an old labeled Chameleon block",
+      "calling the hybrid Real-Only",
+      "using any Chameleon result to alter the frozen candidate family or selection rule",
+      "claiming an independent final confirmation from the retrospective Chameleon blocks"
+    ]
+  }
+}

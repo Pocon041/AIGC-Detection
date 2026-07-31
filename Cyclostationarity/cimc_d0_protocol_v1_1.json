@@ -1,0 +1,229 @@
+{
+  "name": "Conditional Innovation Mechanism Cone D0",
+  "short_name": "CIMC-D0-v1.1",
+  "version": "1.1-frozen",
+  "created_at": "2026-07-31",
+  "locked": true,
+  "supersedes": "cimc_d0_protocol_v1.json",
+  "evidence_for_revision": {
+    "residual_intervention_is_positive_control_only": true,
+    "p0_retro_genimage_macro_auroc": 0.5401,
+    "p0_retro_real_gate_passed": true
+  },
+  "claim_boundary": {
+    "training_labels": "real only",
+    "genimage": "development only after real gates",
+    "chameleon": "one fresh zero-shot zero-calibration block after final freeze",
+    "dda_coco": "disabled",
+    "fake_access_before_real_gate": false
+  },
+  "parents": {
+    "predictor": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "predictor_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "real_manifest": "outputs/realonly_cits/real_manifest.csv",
+    "real_manifest_sha256": "00aac77cd997327896bf2b72f77bb1b0ccc189d109111e06a96eda908de64cf3",
+    "real_manifest_audit": "outputs/realonly_cits/manifest_audit.json"
+  },
+  "seeds": {
+    "bootstrap": 2026073101,
+    "numeric_audit": 2026073102
+  },
+  "data_roles_per_source": {
+    "predictor_gate": 32,
+    "scale_fit": 64,
+    "direction_fit": 64,
+    "intervention_gate": 32,
+    "reference_fit": 80,
+    "threshold_calibration": 56,
+    "heldout_real_gate": 56
+  },
+  "preprocessing": {
+    "image_size": 256,
+    "crop": "deterministic center crop without resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "detector_swt": {
+      "family": "sym4",
+      "levels": 3,
+      "norm": true,
+      "boundary_exclusion": 32,
+      "map_shape": [9, 192, 192]
+    }
+  },
+  "innovation_calibration": {
+    "raw": "q=(H-mu_hat)/s_hat",
+    "center": "equal-source Gaussian-NLL optimum mean per band",
+    "scale_squared": "equal-source mean squared deviation around center per band",
+    "floor": 1e-8,
+    "equivalent_mu": "mu_tilde=mu_hat+center*s_hat",
+    "equivalent_scale": "s_tilde=scale*s_hat",
+    "validation": "source-balanced bootstrap upper95 macro calibrated-minus-raw NLL below zero"
+  },
+  "features": {
+    "dimension": 19,
+    "residual_square_clip": 16.0,
+    "local_window": 16,
+    "local_window_stride": 1,
+    "local_quantile_method": "linear",
+    "boundary": "valid only; no wrap and no padding",
+    "band_robust_energy_dimension": 9,
+    "scale_tail_threshold": 2.5,
+    "scale_tail_dimension": 3,
+    "scale_local_concentration_dimension": 3,
+    "cross_scale_colocation_dimension": 2,
+    "cross_scale_colocation_aggregation": "for each shift compute aligned-minus-shifted correlation on identical valid support; median over 8 shifts then median over 3 orientations",
+    "cross_scale_control_shifts_yx": [
+      [-24, 0], [24, 0], [0, -24], [0, 24],
+      [-24, -24], [-24, 24], [24, -24], [24, 24]
+    ],
+    "conditional_entropy_scale_law_dimension": 2,
+    "numeric_dtype": "float64"
+  },
+  "input_domain_interventions": {
+    "detector_independent": true,
+    "perfect_reconstruction": true,
+    "basis": "undecimated Gaussian-Laplacian telescope; Haar numeric control only",
+    "boundary": "reflect",
+    "critical_sampling": false,
+    "checkerboard_audit_required": true,
+    "gamut_composition": {
+      "mode": "smooth bounded residual composition",
+      "epsilon": 0.00392156862745098,
+      "hard_clipping_for_mechanism_rays": false,
+      "energy_conservation_claim_applies_before_gamut_composition": true
+    },
+    "fine_detail_loss": {
+      "fit_strength": 0.35,
+      "gate_strength": 0.20,
+      "amplitude_factors": "(1-lambda,1-lambda/2,1) from fine to coarse"
+    },
+    "cross_scale_rotation": {
+      "fit_rotation_sine_squared": 0.25,
+      "gate_rotation_sine_squared": 0.125,
+      "matrix": "[[sqrt(1-lambda),-sqrt(lambda)],[sqrt(lambda),sqrt(1-lambda)]]",
+      "preserved_metric": "pointwise and global sum squared fine and middle registered Laplacian bands",
+      "pixel_energy_conservation_claim": false
+    },
+    "fine_detail_excess": {
+      "role": "sign sanity only; never a separate cone ray"
+    },
+    "residual_space_interventions": "unit-test positive controls only"
+  },
+  "benign_nuisance": {
+    "fit_on_role": "reference_fit",
+    "directions": ["JPEG95", "bicubic down-up scale 0.875"],
+    "jpeg75": "report-only severe stress",
+    "requires_full_predictor_rerun": true
+  },
+  "reference_geometry": {
+    "coordinate_center": "source-balanced median on reference_fit originals",
+    "coordinate_scale": "max(1.4826*MAD,1e-8)",
+    "coordinate_clip": [-8.0, 8.0],
+    "covariance": "LedoitWolf on robust-standardized within-source-centered originals",
+    "order": "robust standardize -> within-source LW whiten -> whitened source plus benign nuisance span -> orthogonal projection",
+    "deployed_center": "subtract equal-source pooled whitened real center before nuisance projection",
+    "paired_delta": "P W delta(robust-standardized feature); pooled center cancels and is not subtracted twice",
+    "whitening_eigenvalue_floor": 1e-8,
+    "direction_aggregation": "per-source median paired delta, unit normalize each source, equal-source mean",
+    "candidate_rays": ["fine_detail_loss", "cross_scale_rotation"],
+    "ray_admission": "real-only stability and held-apart intervention gates; at least one",
+    "score": "||y||^2-||y-D*NNLS(D,y)||^2"
+  },
+  "real_only_gates": {
+    "predictor": {
+      "conditional_mse_improves_all_source_band_cells": true,
+      "finite_positive_scale": true,
+      "affine_nll_macro_bootstrap_upper95_below_zero": true,
+      "bootstrap_replicates": 2000,
+      "bootstrap_unit": "images sampled with replacement independently within each source; five source means averaged equally",
+      "bootstrap_ci": "two-sided percentile [0.025,0.975] using numpy quantile method linear",
+      "bootstrap_decision": "strict upper endpoint < 0"
+    },
+    "numerics": {
+      "identity_reconstruction_max_error": 1e-10,
+      "invalid_feature_rate": 0.0,
+      "maximum_hard_clipping_fraction": 0.0,
+      "maximum_synthetic_period2_phase_peak": 0.03,
+      "real_image_period2_phase_peak": "report only",
+      "maximum_translation_phase_relative_l2": 2e-12,
+      "minimum_source_balanced_median_response_norm_retention": 0.85,
+      "maximum_source_balanced_q95_relative_response_distortion": 0.40,
+      "minimum_valid_crop_score_spearman": 0.90
+    },
+    "ray": {
+      "minimum_retained_norm": 0.25,
+      "minimum_cross_source_cosine": 0.50,
+      "maximum_squared_benign_nuisance_projection": 0.90,
+      "two_ray_maximum_gram_condition": 100.0,
+      "two_ray_minimum_effective_rank": 1.25
+    },
+    "intervention": {
+      "minimum_auroc_each_admitted_ray": 0.80,
+      "positive_paired_median_every_source": true,
+      "minimum_admitted_rays": 1
+    },
+    "threshold": {
+      "source_quantile": 0.95,
+      "quantile_method": "higher",
+      "decision_operator": ">",
+      "tie_role": "normal",
+      "fixed_threshold": "maximum of five source quantiles"
+    },
+    "heldout": {
+      "maximum_source_balanced_overall_fpr": 0.05,
+      "maximum_each_source_fpr": 0.10,
+      "wilson_intervals_reported": true
+    },
+    "full_refit_post_predictor_calibration_loso": {
+      "maximum_each_heldout_source_fpr": 0.10,
+      "refit_components": [
+        "affine innovation calibration", "robust feature statistics",
+        "within-source covariance", "source and benign nuisance span",
+        "mechanism rays", "threshold"
+      ]
+    },
+    "benign_stress": {
+      "maximum_jpeg95_fpr": 0.15,
+      "maximum_resize0875_fpr": 0.15,
+      "jpeg75": "report only"
+    }
+  },
+  "downstream": {
+    "unlock_only_if_all_real_only_gates_pass": true,
+    "runner_scope": "this runner is real-only and hard-denies every fake/GenImage/Chameleon metadata path; raw CIMC GenImage evaluation, registered S_tail comparison, and any preregistered fusion require a separately named hash-locked downstream executor",
+    "genimage_reports": [
+      "overall_auroc", "macro_auroc", "minimum_generator_auroc",
+      "per_generator_auroc", "fixed_threshold_fpr", "fixed_threshold_tpr"
+    ],
+    "chameleon": {
+      "historical_blocks_a_b_forbidden_as_confirmation": true,
+      "fresh_block_c_required": true,
+      "internal_threshold_unchanged": true,
+      "target_real_recalibration_forbidden": true
+    }
+  },
+  "implementation": {
+    "feature_module": "cyclo_pilot/conditional_innovation_cone.py",
+    "intervention_module": "cyclo_pilot/input_domain_interventions.py",
+    "runner": "run_realonly_cimc_d0_v1_1.py",
+    "protocol_markdown": "CIMC_D0_PROTOCOL_V1_1.md",
+    "tests": [
+      "test_conditional_innovation_cone.py",
+      "test_input_domain_interventions.py",
+      "test_run_realonly_cimc_d0_v1_1.py"
+    ],
+    "tests_sha256_rule": "sha256(json.dumps({relative_path:file_sha256 for sorted relative paths},sort_keys=True,separators=(',',':')))",
+    "feature_module_sha256": "32b0f7eb4df26b61c134685e39c125d85b3af91793274b9bb42423d7eab69fe9",
+    "intervention_module_sha256": "b3a0e72aafdc0554836dfbd12aef25abb6b3220085b77104f46b0f4918f04f65",
+    "runner_sha256": "ffcdcad6861f3d480999654daa9c514e4e4d60fe363835d6ef5514302ebca5b0",
+    "protocol_markdown_sha256": "65e0b2440de8a9bd2977d88ee8b10312c3d3c68e4b89364277e37deae8d6e770",
+    "runtime_dependencies": {
+      "run_realonly_ccsig_v0.py": "4cd63cdd294213f51457fdad1ebc00fbd2186292b9f2ee901f5d9ac86114178a",
+      "cyclo_pilot/csd.py": "a3d568d5cb079821f96617982e760fa84d0367161effcfa6c28f8a1c795090fb",
+      "cyclo_pilot/conditional_tail_scan.py": "1ed74de9bc77348978e725777723d051fff47fc1c15fa4ccbd48bddac660ab8e",
+      "cyclo_pilot/csd_full_v3.py": "3866471cf6b93f10f7b3dedfff698eab36b9675b253d9e1db38260067901cf72"
+    },
+    "tests_sha256": "31a683f10c346c6c16db0a6e1021c0ede518e1c9e084b3b39f13daecfdddb57b",
+    "protocol_hash_rule": "sha256(json.dumps(protocol with implementation.protocol_canonical_sha256_excluding_self set to null,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False))",
+    "protocol_canonical_sha256_excluding_self": "6f48d5d8f30dfb9e5f50a04d2deadfa01e1242a2b64804f8dee2eef65feae0d9"
+  }
+}

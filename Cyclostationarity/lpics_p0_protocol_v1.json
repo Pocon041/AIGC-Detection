@@ -1,0 +1,210 @@
+{
+  "name": "LPICS P0 matched-alias real-only mechanism gate",
+  "short_name": "realonly_lpics_p0",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "preflight_amendment": {
+    "date": "2026-07-31",
+    "status": "before_formal_P0_and_before_any_fake_access",
+    "change": "assign paired alias-direction cells with the untouched parent-real patch log-trace rather than the intervened matched-direct B log-trace",
+    "reason": "the real-only smoke showed that B legitimately shifts trace into the lowest bins and empties upper cells; nuisance conditioning must remain fixed under the paired intervention"
+  },
+  "objective": "Test whether dense local polyphase innovation covariance spectra identify phase-dependent alias terms beyond their exactly matched direct low-pass transfer, using real images and analytic real-derived surrogates only.",
+  "claim_boundary": {
+    "allowed": "A residual-domain, real-only mechanism pilot for an alias-directed passive LPICS score with source-held-out real FPR auditing.",
+    "not_allowed": [
+      "claiming that every generator or U-Net must create a fixed final-pixel Nyquist artifact",
+      "calling an arbitrary Gaussian blur an MTF-matched alias control",
+      "calling residual-domain intervention a complete input-domain causal proof",
+      "using any fake, GenImage fake, Chameleon, or DDA-COCO sample for fitting, model selection, calibration, thresholding, or gate repair"
+    ]
+  },
+  "parents": {
+    "cits_manifest": {
+      "path": "outputs/realonly_cits/real_manifest.csv",
+      "sha256": "00aac77cd997327896bf2b72f77bb1b0ccc189d109111e06a96eda908de64cf3"
+    },
+    "cits_real_metrics": {
+      "path": "outputs/realonly_cits/real_only_metrics.json",
+      "sha256": "3d3b861e69ba24c89abd4d6d94395f16635e8839c9528f23babeb7f803f001fe"
+    },
+    "cimc_mechanism_manifest": {
+      "path": "outputs/realonly_cimc_mechanism_screen_v1_1/mechanism_screen_real_manifest.csv",
+      "sha256": "c72c93b75f488af68bf49abf4b2c77847b9b284e75244c7ad65c4abb33906616"
+    },
+    "predictor_checkpoint": {
+      "path": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+      "sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142"
+    },
+    "cits_cache": "outputs/realonly_cits/cache_real",
+    "cimc_raw_cache": "outputs/cache/cimc_mini_v1_1_raw"
+  },
+  "data": {
+    "required_label": "real",
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "roles_per_source": {
+      "scale_fit": 64,
+      "predictor_gate": 32,
+      "reference_fit": 16,
+      "direction_fit": 16,
+      "intervention_gate": 16
+    },
+    "role_use": {
+      "scale_fit": "fit conditional real reference density only",
+      "direction_fit": "fit the paired matched-alias direction only",
+      "intervention_gate": "independent matched-specificity mechanism gate",
+      "reference_fit": "internal real threshold calibration and registered benign-nuisance diagnostic",
+      "predictor_gate": "held-out source-wise real FPR and translation-stability gate"
+    },
+    "cross_role_path_or_content_overlap_allowed": false,
+    "chameleon_access": "forbidden_in_P0",
+    "genimage_fake_access": "forbidden_until_all_P0_real_and_surrogate_gates_pass",
+    "dda_coco": "disabled"
+  },
+  "representation": {
+    "input_map": "conditional SWT residual target-minus-mu from the frozen CITS predictor, standardized by the already-frozen all-real CITS global median/MAD per subband",
+    "subbands": [
+      "j1_D", "j1_H", "j1_V",
+      "j2_D", "j2_H", "j2_V",
+      "j3_D", "j3_H", "j3_V"
+    ],
+    "input_map_shape": [9, 192, 192],
+    "frozen_residual_center": [-0.0006905802292749286, -0.0008948228787630796, -0.0012618921464309096, -0.0009157243184745312, -0.003003412624821067, -0.0028749145567417145, -0.0011657890863716602, -0.00249863276258111, -0.0016869805986061692],
+    "frozen_residual_mad_scale": [0.003602653611078858, 0.004208617729274556, 0.0038137816010043023, 0.004866337581072002, 0.005385391336167231, 0.004663752469886094, 0.006469985182676464, 0.008195979455765336, 0.007358123540505766],
+    "residual_standardization": "(residual-center)/MAD_scale; parameters are frozen CITS real-only parents and are never refit in P0",
+    "central_border_crop_each_side": 32,
+    "analysis_shape": [9, 128, 128],
+    "polyphase_factor": 2,
+    "partition_origins_yx": [[0, 0], [0, 1], [1, 0], [1, 1]],
+    "partition_boundary": "wrap_after_common_central_crop",
+    "range_null_basis": "orthonormal 2D Haar; one range and three null coordinates",
+    "local_covariance_window": [3, 3],
+    "local_covariance_boundary": "wrap",
+    "local_covariance_unbiased_denominator": 8,
+    "trace_preserving_shrinkage_rho": 0.1,
+    "trace_valid_minimum": 1e-8,
+    "shape_coordinate": [
+      "log(lambda_max/lambda_min)",
+      "log(lambda_mid/lambda_min)"
+    ],
+    "reference_context": "log local covariance trace",
+    "reference_context_bins": 4,
+    "reference_context_quantile_method": "linear",
+    "reference_fit_spatial_stride_on_coarse_grid": 4,
+    "direction_fit_spatial_stride_on_coarse_grid": 4,
+    "test_score_spatial_stride_on_coarse_grid": 1,
+    "test_pooling": "all bands, all four actual partition origins, all spatial cells",
+    "invalid_shape_patch_score": 0.0,
+    "invalid_patch_denominator_policy": "fixed; invalid patches remain in the score pool",
+    "image_pooling": {
+      "name": "upper-tail empirical CVaR",
+      "alpha": 0.9,
+      "fractional_order_statistic_weighting": true
+    }
+  },
+  "matched_multirate_control": {
+    "domain": "conditional residual map for P0",
+    "factor": 2,
+    "analysis_kernel_1d": [0.0625, 0.25, 0.375, 0.25, 0.0625],
+    "synthesis_kernel_1d": [0.0625, 0.25, 0.375, 0.25, 0.0625],
+    "kernel_2d": "separable outer product",
+    "boundary": "scipy_ndimage_reflect",
+    "numeric_dtype": "float64",
+    "hard_clip": false,
+    "requantization": false,
+    "jpeg_inside_operator": false,
+    "definitions": {
+      "analysis": "z = H*x",
+      "phase_reconstruction": "R_p = G*(4*M_p*z)",
+      "matched_direct": "B = G*z = mean_p R_p",
+      "alias_residual": "A_p = R_p-B"
+    },
+    "direct_transfer": "cos(omega_y/2)^8*cos(omega_x/2)^8",
+    "required_fp64_identity_tolerance": 1e-12
+  },
+  "reference_density": {
+    "fit_role": "scale_fit",
+    "fit_images_per_source": 64,
+    "one_model_per": "subband and log-trace context bin",
+    "location": "arithmetic mean of the two ALR shape coordinates",
+    "covariance": "unbiased empirical covariance with trace-preserving shrinkage",
+    "minimum_patches_per_subband_context_cell": 10000
+  },
+  "alias_direction": {
+    "fit_role": "direction_fit",
+    "fit_images_per_source": 16,
+    "paired_definition": "mean local ALR difference phi(R_p)-phi(B), pooled equally across four reconstruction phases and all five sources",
+    "context_assignment": "fixed untouched parent-real patch log-trace bin shared by the paired B and R_p views",
+    "matched_direct_nuisance_projection": "within each band/context cell, precision-metric Gram-Schmidt removes d_LP=E[phi(B)-phi(x)] from d_alias=E[phi(R_p)-phi(B)] on the exact same x/B/R valid patch triples",
+    "projection": "positive standardized projection d^T Precision (phi-m) / sqrt(d^T Precision d)",
+    "minimum_paired_patches_per_subband_context_cell": 10000,
+    "minimum_direction_precision_norm": 1e-8,
+    "minimum_retained_precision_norm_fraction_after_nuisance_projection": 0.25,
+    "maximum_normalized_precision_orthogonality_error": 1e-10,
+    "negative_projection_clamp": 0.0,
+    "fake_supervision": false
+  },
+  "mechanism_gate": {
+    "role": "intervention_gate",
+    "images_per_source": 16,
+    "alias_auc_definition": "AUROC of fixed LPICS score for B as negative and each R_p as positive",
+    "generic_lowpass_discriminability": "max(AUROC(x,B),1-AUROC(x,B))",
+    "minimum_alias_auc_each_phase": 0.8,
+    "minimum_alias_auc_minus_generic_lowpass": 0.2,
+    "maximum_median_direct_shift_over_alias_shift": 0.5,
+    "minimum_paired_win_rate_each_source_phase": 0.7,
+    "all_required": true
+  },
+  "numerical_gate": {
+    "maximum_invalid_ratio_any_subband_on_fit_or_gate": 0.05,
+    "maximum_invalid_ratio_all_image_subband_patch_combinations": 0.01,
+    "translation_audit_role": "predictor_gate fixed first two images per source",
+    "translation_shifts_yx": [[1, 0], [0, 1], [1, 1]],
+    "maximum_absolute_passive_score_difference": 1e-8
+  },
+  "threshold": {
+    "calibration_role": "reference_fit original view",
+    "images_per_source": 16,
+    "source_quantile": 0.95,
+    "quantile_method": "higher",
+    "fixed_threshold": "maximum of five source-specific empirical quantiles",
+    "positive_comparison": "score > threshold",
+    "retuning_after_external_results": false
+  },
+  "heldout_real_gate": {
+    "role": "predictor_gate",
+    "images_per_source": 32,
+    "source_macro_fpr_at_most": 0.05,
+    "each_source_fpr_at_most": 0.1,
+    "all_required": true
+  },
+  "registered_diagnostics": {
+    "image_descriptor_fisher_banks": ["shape", "energy", "combined"],
+    "descriptor_quantiles": [0.1, 0.25, 0.5, 0.75, 0.9],
+    "fisher_shrinkage": 0.2,
+    "fisher_ridge": 1e-6,
+    "fisher_scale_floor": 1e-8,
+    "fisher_degeneracy_tolerance": 1e-10,
+    "registered_benign_views": ["jpeg95", "resize0875"],
+    "old_fixed_origin_and_nyquist_v2": "historical_only_no_refit"
+  },
+  "execution_order": [
+    "verify protocol and parent hashes; prove all selected rows are registered real",
+    "run analytic multirate unit identities",
+    "fit the conditional real covariance reference on scale_fit only",
+    "fit the paired local alias direction on direction_fit only",
+    "apply the independent matched-specificity gate on intervention_gate",
+    "apply invalid-patch and actual one-pixel translation gates",
+    "freeze the worst-source threshold on reference_fit originals",
+    "apply source-wise FPR gate on predictor_gate",
+    "only after every P0 gate passes may a separate frozen runner open the registered GenImage cohort",
+    "Chameleon remains a later one-shot target-unadapted test and never changes this protocol"
+  ]
+}

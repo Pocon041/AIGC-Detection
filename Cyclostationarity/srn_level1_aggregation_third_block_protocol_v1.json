@@ -1,0 +1,193 @@
+{
+  "name": "SRN level-1 aggregation third-block GenImage screen",
+  "short_name": "srn_level1_aggregation_third_block",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "exploratory_third_block_one_shot",
+  "objective": "Test four predeclared spatial aggregations of one frozen SRN-CPL N1 F level-1 standardized residual field on a third path-disjoint GenImage block, with OW99 primary and no score fitting on target images.",
+  "claim_boundary": {
+    "allowed": "One-shot exploratory AUROC evidence on a third within-GenImage image block for four fixed residual aggregations and the frozen low_D1 baseline.",
+    "forbidden": [
+      "retraining or changing the N1 F checkpoint",
+      "using target labels, target scores, or historical AUROCs to fit a score center, scale, sign, patch size, tail fraction, or candidate",
+      "changing OW99 primary status after target access",
+      "calling this within-benchmark screen an external zero-shot confirmation",
+      "accessing Chameleon or DDA-COCO",
+      "including BigGAN fake images",
+      "overwriting or rerunning a completed one-shot output"
+    ]
+  },
+  "parents": {
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f",
+      "model_key": "model_f",
+      "retraining": false
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "fresh_real_manifest": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+      "sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf",
+      "role": "score_fit",
+      "sources": [
+        "imagenet",
+        "coco_train",
+        "lsun",
+        "flickr2k_hr",
+        "div2k_train_hr"
+      ],
+      "images_per_source": 64,
+      "total_images": 320,
+      "required_label": "real"
+    },
+    "fresh_real_manifest_audit": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/manifest_audit.json",
+      "sha256": "eaed1714b0d133a767ece8121c5b82e6be5324638c3472eaf295d10e8745b4e0"
+    },
+    "historical_block_1": {
+      "path": "outputs/exploratory_srn_ecg_genimage_screen/genimage_scores.csv",
+      "sha256": "d0061740bda7d5ac3559ced3674c41132684ac16f61be28ae9bc45be434e5a79",
+      "rows": 896,
+      "columns_loaded": ["path"],
+      "score_columns_loaded": []
+    },
+    "historical_block_2": {
+      "path": "outputs/exploratory_srn_ecg_independent_holdout/scores.csv",
+      "sha256": "d21b857c1f5d3e48b42df3713df7a2fe14c8d7710b7a32267af4bd54215539b3",
+      "rows": 896,
+      "columns_loaded": ["path"],
+      "score_columns_loaded": []
+    }
+  },
+  "selection": {
+    "seed": "srn-level1-aggregation-third-block-v1-20260731",
+    "images_per_group": 128,
+    "real_group": "BigGAN validation nature only",
+    "real_directory": "D:\\Genimage-Tiny\\imagenet_ai_0419_biggan\\val\\nature",
+    "fake_groups": ["vqdm", "sdv5", "wukong", "adm", "glide", "midjourney"],
+    "fake_directories": {
+      "vqdm": "D:\\Genimage-Tiny\\imagenet_ai_0419_vqdm\\val\\ai",
+      "sdv5": "D:\\Genimage-Tiny\\imagenet_ai_0424_sdv5\\val\\ai",
+      "wukong": "D:\\Genimage-Tiny\\imagenet_ai_0424_wukong\\val\\ai",
+      "adm": "D:\\Genimage-Tiny\\imagenet_ai_0508_adm\\val\\ai",
+      "glide": "D:\\Genimage-Tiny\\imagenet_glide\\val\\ai",
+      "midjourney": "D:\\Genimage-Tiny\\imagenet_midjourney\\val\\ai"
+    },
+    "historical_paths_excluded": 1792,
+    "historical_exclusion_identity": "case-normalized Windows path union of the first two 896-row score files",
+    "minimum_exif_transposed_side": 256,
+    "eligibility": "direct child with a supported image extension, Pillow-readable, and EXIF-transposed width and height both at least 256",
+    "ordering": "SHA256(seed NUL group NUL case-normalized-path), then case-normalized-path",
+    "duplicate_control": "selected normalized paths and selected content SHA256 values must both be unique",
+    "biggan_fake_images": 0
+  },
+  "feature": {
+    "decode": "Pillow ImageOps.exif_transpose, RGB conversion, deterministic native 256x256 center crop without resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "checkpoint": "frozen N1 range-aware F only",
+    "haar_level": 1,
+    "phase_origins": [[0, 0], [0, 1], [1, 0], [1, 1]],
+    "stride": 2,
+    "level1_residual_shape": [4, 64, 64, 3],
+    "residual": "z=(standardized null target - F conditional mean)/F conditional scale",
+    "student_t_df": 5.0,
+    "entropy_gap": "d5(z)=3*(log(1+z^2/5)-(digamma(3)-digamma(2.5)))",
+    "shared_forward": "exactly one F-model call creates one level-1 residual field per image; all five reported scores reuse it"
+  },
+  "scores": {
+    "common_direction": "larger raw and one-sided standardized values are more fake-like",
+    "low_D1": "negative equal mean of d5(z) over four origins, 64x64 locations, and three targets; frozen baseline",
+    "OW99": {
+      "role": "primary",
+      "quantile": "q99=t_5^{-1}(0.995)",
+      "definition": "negative equal mean of d5(min(abs(z),q99)) over origins, locations, and targets"
+    },
+    "PMED8": {
+      "role": "exploratory",
+      "target_aggregation": "equal mean of d5(z) over three targets at each origin/location",
+      "patch": "explicit circular forward 8x8 spatial mean, separately at each origin",
+      "definition": "negative median over all origin/location patch means"
+    },
+    "PCVAR8_10": {
+      "role": "exploratory",
+      "patch": "same target-equal circular forward 8x8 d5 patch mean as PMED8",
+      "tail_count": "ceil(0.10 times the number of origin/location patch means)",
+      "definition": "negative mean of the lowest 10 percent patch means"
+    },
+    "PCC8_10": {
+      "role": "exploratory",
+      "indicator": "b=1[abs(z)<=t_5^{-1}(0.75)]",
+      "target_aggregation": "equal mean of b over the three targets",
+      "patch": "explicit circular forward 8x8 spatial mean, separately at each origin",
+      "origin_consensus": "pointwise minimum over the four origin patch maps",
+      "tail_count": "ceil(0.10 times the number of spatial consensus values)",
+      "definition": "mean of the highest 10 percent origin-min consensus values"
+    }
+  },
+  "normalization": {
+    "fit_data": "fresh manifest score_fit role only, 64 real images per each of five sources",
+    "source_weighting": "pooled fit with equal source counts",
+    "location": "pooled median of each already direction-frozen raw score",
+    "scale": "1.482602218505602 times pooled MAD",
+    "scale_floor": 1e-6,
+    "application": "one-sided standardized score=(raw-location)/scale; no absolute value and no source envelope",
+    "target_fit_images": 0
+  },
+  "evaluation": {
+    "primary": "OW99",
+    "reported_scores": ["OW99", "PMED8", "PCVAR8_10", "PCC8_10", "low_D1"],
+    "exploratory": ["PMED8", "PCVAR8_10", "PCC8_10", "low_D1"],
+    "per_generator": "128 selected fake images versus the same 128 selected BigGAN-nature real images",
+    "macro": "unweighted mean of six per-generator AUROCs",
+    "minimum": "minimum of six per-generator AUROCs",
+    "pooled": "all 768 fake images versus 128 real images",
+    "label_use": "labels are read only to compute AUROC after all real-only score fits and target scores are fixed",
+    "selection_policy": "report every frozen candidate; no post-result sign flip, candidate replacement, or primary change"
+  },
+  "run_policy": {
+    "one_shot": true,
+    "overwrite": false,
+    "exclusive_lock": "outputs/exploratory_srn_level1_aggregation_third_block/.run.lock",
+    "formal_target_run_in_current_implementation_turn": false
+  },
+  "outputs": {
+    "directory": "outputs/exploratory_srn_level1_aggregation_third_block",
+    "files": [
+      "score_fit_scores.csv",
+      "score_model.json",
+      "selection_manifest.csv",
+      "scores.csv",
+      "metrics.json",
+      "access_audit.json",
+      "report.md"
+    ]
+  },
+  "implementation": {
+    "runner": "run_exploratory_srn_level1_aggregation_third_block.py",
+    "runner_sha256": "735b85cbaf347875a0a87928930c78e901396c1c55a7be70e7f1b101d8063a1d",
+    "dependencies": {
+      "neural_core": {
+        "path": "cyclo_pilot/srn_cpl_neural.py",
+        "sha256": "3aa778aac14eec4eb83904973b1c88580ef65075d0c2f6594af190574a8a97d6"
+      },
+      "range_null": {
+        "path": "cyclo_pilot/srn_range_null.py",
+        "sha256": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+      },
+      "image_preprocessing": {
+        "path": "cyclo_pilot/csd.py",
+        "sha256": "a3d568d5cb079821f96617982e760fa84d0367161effcfa6c28f8a1c795090fb"
+      }
+    },
+    "tests": "test_run_exploratory_srn_level1_aggregation_third_block.py"
+  },
+  "deferred_evaluation": {
+    "chameleon": "forbidden in this screen; may be opened only by a separately frozen strict zero-shot protocol",
+    "dda_coco": "disabled",
+    "biggan_fake": "forbidden"
+  }
+}

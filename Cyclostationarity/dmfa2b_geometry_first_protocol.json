@@ -1,0 +1,64 @@
+{
+  "name": "DMFA2b geometry-first rank selection",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261422,
+  "objective": "Correct DMFA2 rank selection using only its real-only stopped run: require an identifiable tangent-normal eigengap before comparing heldout-real NLL, freeze the resulting rank-4 model, and only then read GenImage and Chameleon.",
+  "parents": [
+    {"path": "run_dmfa2b_geometry_first.py", "sha256": "8592c9eb3294b26db138654840c3ce3488bb0ad1e530f7590d137d7f4afa6942"},
+    {"path": "dmfa2_highdim_protocol.json", "sha256": "adf43975ef11210d3916bc23a623ff7d3c2251868f1c3b54eaa4d3baa6aa1c8f"},
+    {"path": "outputs/dmfa2_highdim/gf24_r4.pt", "sha256": "b1c0494c615827aa9c96af59c36a0bfea4401ced212292eb291d44b6be62d788"},
+    {"path": "outputs/dmfa2_highdim/diag24.pt", "sha256": "347bd68d7f9e22219d9054534e0cff74551a611dd0054e6ed43513df76e11d7f"},
+    {"path": "outputs/dmfa2_highdim/transforms.npz", "sha256": "e129227958dbcd8be5f50abde441d47721d913c5231698ebb64377d1cb440a5f"},
+    {"path": "outputs/dmfa2_highdim/model_comparison.csv", "sha256": "c4cfb193c3ac760c6e91731a45ce53c43f662f2f15c599d3824442eb79b4c4e7"},
+    {"path": "outputs/dmfa2_real_geometry_audit/metrics.json", "sha256": "2ad976e4520822d26a0271caadb075c2d0a7d430b0f52739726fe1fe18345884"},
+    {"path": "outputs/cise_p2_dev/real_only_features.csv", "sha256": "0c802bc0595363243582bfaa5a8661ccfb2dc8718899bfe1f53d231264cf50ce"},
+    {"path": "outputs/cise_p2_dev/genimage_development_features.csv", "sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/cise_p2_dev/real_only_features.csv",
+    "genimage_evaluation_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "chameleon_block_a_metadata": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_metadata": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "selection": {
+    "order": "first retain factor candidates whose independent heldout-real median image-mean eigengap is at least 1.10, then choose the retained candidate with lowest threshold-calibration-real mean NLL",
+    "median_image_eigengap_at_least": 1.10,
+    "expected_selected_model": "gf24_r4",
+    "eligible_models_from_real_only_audit": ["gf24_r4"],
+    "fake_images_read_by_dmfa2_parent": 0
+  },
+  "score": {
+    "primary": "S_geometry_union",
+    "definition": "unchanged fixed beta=1 tangent-normal smooth maximum from DMFA2",
+    "diagnostics": ["S_tube_union", "S_nll_high"],
+    "real_quantile": 0.95,
+    "learned_weights": false
+  },
+  "real_only_gate": {
+    "bootstrap_replicates": 2000,
+    "selected_minus_diagonal_nll_upper_ci_below": 0.0,
+    "selected_minus_unconditional_nll_upper_ci_below": 0.0,
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before every fake and Chameleon image"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator block after real-only gate",
+    "chameleon": "two disjoint historical blocks, no target calibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "real-only geometry-first correction after a fake-unread parent gate failure",
+    "not_allowed": [
+      "using rank-4 fake performance to justify rank selection",
+      "claiming a nonlinear manifold",
+      "claiming an untouched Chameleon research source",
+      "lowering the eigengap threshold after evaluation"
+    ]
+  }
+}

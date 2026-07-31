@@ -1,0 +1,145 @@
+{
+  "name": "Third-block low_D1 conditional mechanism decomposition",
+  "short_name": "lowd1_mechanism_decomposition",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "development_fake_informed_one_shot",
+  "objective": "Decompose the replicated low_D1 ranking into raw mean-residual amplitude, predicted scale, mean-only conditional gain, standardized coding-gap gain, and complete Student-t conditional coding gain on the exact existing third-block cohort.",
+  "claim_boundary": {
+    "allowed": "Post-result mechanism analysis on the already consumed third GenImage development block using predeclared algebraic components.",
+    "forbidden": [
+      "calling this real-only, pristine discovery, confirmatory, or external zero-shot evidence",
+      "reselecting images, enumerating generator directories, or replacing the frozen selection manifest",
+      "changing any component sign after AUROC or correlation is observed",
+      "turning the decomposition components into a newly selected detector or fusion",
+      "claiming G_NLL alone proves the mechanism despite the failed N1 scale gate",
+      "accessing Chameleon or DDA-COCO",
+      "overwriting or rerunning a completed one-shot output"
+    ],
+    "lineage": "The cohort, low_D1 sign, and the motivation for this decomposition are fake-informed development evidence. The purpose is explanatory attribution, not another candidate search."
+  },
+  "parents": {
+    "selection_manifest": {
+      "path": "outputs/exploratory_lcid8_quick_genimage/selection_manifest.csv",
+      "sha256": "4ad814750a6b3e508ac005050f26413c41fd572519fb93d95b56c5aec6368bbe",
+      "rows": 896,
+      "selection_digest_sha256": "72ef73f52844459a3972216b1d3ef8a1c82239eb8a5e13f06ac6dc3f3b147b53",
+      "composition": "128 BigGAN-nature real and 128 each from vqdm, sdv5, wukong, adm, glide, midjourney; BigGAN fake absent"
+    },
+    "quick_access_audit": {
+      "path": "outputs/exploratory_lcid8_quick_genimage/access_audit.json",
+      "sha256": "c82e9d3753931931491a075d2e2952ac5ccd46f65f9c265b21f2a7aef3c6588a",
+      "required_historical_paths_excluded": 1792,
+      "required_chameleon_images": 0,
+      "required_dda_coco_images": 0
+    },
+    "quick_protocol": {
+      "path": "lcid8_quick_genimage_protocol_v1.json",
+      "sha256": "8b62b2bf6bb0ed8b6b7d13c5dd10677c9da7a0826c1bb46fcd41b9d1dc309856"
+    },
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f",
+      "used_keys": ["model_n", "model_f", "standardizer"],
+      "retraining": false
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    }
+  },
+  "feature": {
+    "view": "native 256x256 deterministic center-cropped luma",
+    "haar_level": 1,
+    "stride": 2,
+    "token_shape": [4, 64, 64, 3],
+    "aggregation": "equal mean over every origin, spatial token, and masked target",
+    "forward": "one F forward and one N forward per image on the exact same expanded tokens; every component shares their target, mean, and scale outputs",
+    "N": "range input is erased exactly through use_range=false",
+    "F": "range-aware frozen N1 model through use_range=true",
+    "student_t_df": 5.0
+  },
+  "decomposition": {
+    "epsilon": 1e-12,
+    "residuals": "e_F=target-mu_F and e_N=target-mu_N in checkpoint-standardized target coordinates",
+    "scales": "s_F and s_N are the frozen positive Student-t predicted scales",
+    "coding_gap": "d(z)=3*(log(1+z^2/5)-(digamma(3)-digamma(2.5))); D_F=mean d(e_F/s_F), D_N=mean d(e_N/s_N)",
+    "low_D1": "-D_F; exact replication of the existing baseline",
+    "A_F": "-0.5*log(mean(e_F^2)+epsilon); higher means smaller raw conditional-mean residual amplitude",
+    "S_F": "mean(log s_F); higher scale algebraically tends to reduce standardized residual magnitude",
+    "neg_S_F": "-S_F, stored only as an opposite-sign scale audit; S_F is the frozen main scale direction",
+    "R_FN": "log((mean(e_N^2)+epsilon)/(mean(e_F^2)+epsilon)); mean-only conditional gain",
+    "C_FN": "D_N-D_F; standardized coding-gap conditional gain",
+    "G_NLL": "mean(NLL_N-NLL_F) for the complete fixed-df Student-t likelihood including log scale and residual shape; constants cancel",
+    "G_NLL_warning": "scale-sensitive diagnostic only. N1 failed its predicted-scale upper-tail gate, so G_NLL cannot alone establish conditional redundancy or mechanism validity.",
+    "identity_1": "low_D1 = low_D1_N + C_FN where low_D1_N=-D_N",
+    "identity_2": "R_FN = 2*(A_F-A_N) when the same epsilon is used",
+    "identity_3": "G_NLL = (S_N-S_F)+C_FN",
+    "heteroscedastic_audit": "ZAMP_F=-0.5*log(mean((e_F/s_F)^2)+epsilon); interaction_F=ZAMP_F-(A_F+S_F), zero only in the corresponding constant/additive scale idealization"
+  },
+  "directions": {
+    "low_D1": "higher_is_fake_like; existing replicated baseline",
+    "A_F": "higher_is_fake_like; positive amplitude contribution aligned with low_D1",
+    "S_F": "higher_is_fake_like; positive scale contribution aligned with smaller |z|",
+    "R_FN": "higher_is_fake_like; positive conditional mean-residual reduction",
+    "C_FN": "higher_is_fake_like; exact positive component in low_D1=-D_N+C_FN",
+    "G_NLL": "higher_is_fake_like; positive complete conditional coding gain, scale-sensitive",
+    "neg_S_F": "higher_is_fake_like only as explicitly opposite-sign scale audit",
+    "low_D1_N": "higher_is_fake_like identity control",
+    "post_result_flip": "forbidden"
+  },
+  "evaluation": {
+    "auroc_fields": ["low_D1", "A_F", "S_F", "R_FN", "C_FN", "G_NLL", "neg_S_F", "low_D1_N"],
+    "per_generator": "each 128-fake generator group versus the same 128 real images",
+    "macro": "unweighted mean of six generator AUROCs",
+    "minimum": "minimum of six generator AUROCs",
+    "pooled": "all 768 fake images versus 128 real images",
+    "correlations": "Pearson and Spearman within pooled, real-only, and each fake-generator group; every component versus low_D1 plus G_NLL versus R_FN and C_FN",
+    "selection": "none; all components and all correlations are reported",
+    "identity_gate": "report maximum absolute numerical error for all three exact identities"
+  },
+  "run_policy": {
+    "formal_target_run_in_current_implementation_turn": false,
+    "one_shot": true,
+    "overwrite": false,
+    "exclusive_lock": "outputs/exploratory_lowd1_mechanism_decomposition/.run.lock",
+    "reselection": false,
+    "directory_enumeration": false
+  },
+  "outputs": {
+    "directory": "outputs/exploratory_lowd1_mechanism_decomposition",
+    "files": ["scores.csv", "metrics.json", "correlations.json", "access_audit.json", "report.md"]
+  },
+  "implementation": {
+    "runner": "run_exploratory_lowd1_mechanism_decomposition.py",
+    "runner_sha256": "3131b428f9eb20d888474ac49c03d41f199351774447bcbe9c527432a20707c6",
+    "tests": "test_run_exploratory_lowd1_mechanism_decomposition.py",
+    "tests_sha256": "e218c92c167de698e95e9b6b50b07539f55af54343e7c1d856b77f49cbbee6c5",
+    "dependencies": {
+      "neural_core": {
+        "path": "cyclo_pilot/srn_cpl_neural.py",
+        "sha256": "3aa778aac14eec4eb83904973b1c88580ef65075d0c2f6594af190574a8a97d6"
+      },
+      "range_null": {
+        "path": "cyclo_pilot/srn_range_null.py",
+        "sha256": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+      },
+      "image_preprocessing": {
+        "path": "cyclo_pilot/csd.py",
+        "sha256": "a3d568d5cb079821f96617982e760fa84d0367161effcfa6c28f8a1c795090fb"
+      },
+      "selection_digest_implementation": {
+        "path": "run_exploratory_srn_level1_aggregation_third_block.py",
+        "sha256": "735b85cbaf347875a0a87928930c78e901396c1c55a7be70e7f1b101d8063a1d"
+      }
+    }
+  },
+  "access_boundary": {
+    "selection_manifest_only": true,
+    "reselection_or_root_enumeration": false,
+    "chameleon_images": 0,
+    "dda_coco_images": 0,
+    "biggan_fake_images": 0
+  }
+}

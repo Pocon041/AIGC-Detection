@@ -1,0 +1,79 @@
+{
+  "name": "Real-only cross-kernel surrogate covariance-matched filter",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261463,
+  "objective": "Replace the redundant heuristic coordinate sum by the unique Ledoit-Wolf real-covariance matched filter for the already frozen cross-kernel degradation direction, without using generated images or target-domain real calibration.",
+  "parents": [
+    {"path": "run_realonly_surrogate_matched_filter.py", "sha256": "50902a40b6834557442c807c243c5b002ba50acf49c8ba911c532c9c4a432136"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "run_realonly_nyquist_surrogate.py", "sha256": "159a823f53157c084657227c6080d541cf4ee68b6ecd74c05b8a81b6aef4ba06"},
+    {"path": "run_realonly_nyquist_surrogate_v2.py", "sha256": "230f78cf37aead275eadae4c509fcc7bc63350d12224e572f605e3d7db7c17db"},
+    {"path": "realonly_nyquist_surrogate_v2_protocol.json", "sha256": "065c43ad5c634862b4ef61bb49a805b720b3e5fb9cc6bff4e5f0ff72cba2c523"},
+    {"path": "outputs/realonly_nyquist_surrogate_v2/real_only_metrics.json", "sha256": "5b28a3375c13bbd135c49cf8473425ee51d5b1c3cf27d9f766f3db4567e5809a"},
+    {"path": "outputs/realonly_nyquist_surrogate_v2/projection.npz", "sha256": "07399c3eb1e04cb402e650912276647c1dc17706bd63c167717d3e1234a3bdad"},
+    {"path": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv", "sha256": "4bbdd08146a2cda65cb092c98eceb1ab97dde120e5223a05de806193b7022d41"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv", "sha256": "5ea8aed4925c52bc550289adffe1aea4dc5e8edfede1c9f038beccb01a2088ce"},
+    {"path": "outputs/realonly_nyquist_surrogate_v2/chameleon_a_scores.csv", "sha256": "0fec9d8495391017ab7c6b98c300a24a0c7f87bcdedc11fba1b5337f4112888c"},
+    {"path": "outputs/realonly_nyquist_surrogate_v2/chameleon_b_scores.csv", "sha256": "f907ba4aa12e512a3e168d51608773d980ea78b5bdec6d6c5a2054c00d67a91e"}
+  ],
+  "historical_design_context": {
+    "v1_genimage_macro_auroc": 0.7527364095,
+    "v2_genimage_macro_auroc": 0.7439982096,
+    "v2_chameleon_combined_auroc": 0.6687774658,
+    "v1_v2_genimage_score_correlation": 0.9915496087,
+    "consequence": "This is an explicitly exploratory development experiment motivated by known redundancy; it is not independent confirmation."
+  },
+  "data": {
+    "surrogate_projection": "outputs/realonly_nyquist_surrogate_v2/projection.npz",
+    "real_features": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv",
+    "genimage_features": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv",
+    "chameleon_a_features": "outputs/realonly_nyquist_surrogate_v2/chameleon_a_scores.csv",
+    "chameleon_b_features": "outputs/realonly_nyquist_surrogate_v2/chameleon_b_scores.csv"
+  },
+  "matched_filter": {
+    "selected_at_least": 3,
+    "coordinate_set": "unchanged 26 coordinates selected by the v2 fit kernels before its heldout BOX evaluation",
+    "direction": "arithmetic mean of the twelve source-by-fit-kernel-by-factor robust effect vectors",
+    "covariance": "Ledoit-Wolf covariance of robust-standardized selected coordinates on source-balanced reference real images",
+    "formula": "w proportional to inverse(Sigma_real) times d_surrogate, followed by L1 normalization",
+    "free_hyperparameters": 0,
+    "fake_images_used": 0,
+    "chameleon_real_used": 0
+  },
+  "surrogate_gate": {
+    "each_validation_group_effect_at_least": 0.25,
+    "groups": "all three real sources crossed with BOX-bicubic factors 2 and 4 from the disjoint v2 surrogate gate",
+    "failure_action": "stop before hashing or reading deferred fake or Chameleon feature files"
+  },
+  "score": {
+    "primary": "S_surrogate_matched_filter",
+    "standardization": "reference-real median and MAD",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before hashing or reading deferred fake or Chameleon feature files"
+  },
+  "evaluation": {
+    "genimage": "same fixed six-generator development block as v1/v2",
+    "chameleon": "same two historical blocks, with zero Chameleon fitting or calibration",
+    "dda_coco": "excluded"
+  },
+  "claim_boundary": {
+    "allowed": "exploratory evidence for a covariance-efficient real-only generic low-pass surrogate detector",
+    "not_allowed": [
+      "Nyquist-specific causal attribution because v2 failed the fixed Gaussian-blur control",
+      "independent confirmation",
+      "fully unseen Chameleon confirmation",
+      "universal fixed-threshold guarantee",
+      "any claim that generated images were used to fit the direction, covariance, or threshold"
+    ]
+  }
+}

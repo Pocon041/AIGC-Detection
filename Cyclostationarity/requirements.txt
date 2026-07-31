@@ -1,0 +1,9 @@
+torch
+timm
+numpy
+pandas
+scipy
+scikit-learn
+Pillow
+PyWavelets
+pytest

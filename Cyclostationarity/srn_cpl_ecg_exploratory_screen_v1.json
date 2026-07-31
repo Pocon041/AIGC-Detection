@@ -1,0 +1,88 @@
+{
+  "name": "SRN-CPL conditional entropy coding-gap exploratory GenImage screen",
+  "short_name": "srn_cpl_ecg_exploratory_screen",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "exploratory_non_unlocking",
+  "claim_boundary": {
+    "allowed": "A quick AUROC screen of four pre-defined two-sided coding-gap scores using one frozen real-trained operator and one shared image forward pass.",
+    "forbidden": [
+      "retraining or changing the SRN-CPL N1 operator",
+      "fitting any score parameter on GenImage",
+      "selecting score sign from fake labels",
+      "accessing Chameleon or DDA-COCO",
+      "calling this exploratory screen a formal confirmatory result",
+      "using this screen by itself to unlock a zero-shot test"
+    ]
+  },
+  "parents": {
+    "checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f",
+      "n1_protocol_sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "fresh_real_manifest": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+      "sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf",
+      "role": "score_fit",
+      "sources": [
+        "imagenet",
+        "coco_train",
+        "lsun",
+        "flickr2k_hr",
+        "div2k_train_hr"
+      ],
+      "images_per_source": 64,
+      "total_images": 320
+    },
+    "genimage_metadata": {
+      "path": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv",
+      "sha256": "5ea8aed4925c52bc550289adffe1aea4dc5e8edfedee1c9f038beccb01a2088ce",
+      "columns_loaded": ["path", "label", "generator"],
+      "historical_score_columns_loaded": [],
+      "real_images": 128,
+      "fake_images_per_generator": 128,
+      "generators": ["vqdm", "sdv5", "wukong", "adm", "glide", "midjourney"]
+    }
+  },
+  "feature": {
+    "image_resolution": 256,
+    "token_stride": 2,
+    "model": "frozen range-aware F only",
+    "student_t_df": 5.0,
+    "per_token_gap": "d5(z)=3*(log(1+z^2/5)-(digamma(3)-digamma(2.5)))",
+    "per_level_gap": "equal mean over all tokens and all three masked targets",
+    "shared_forward": "Each image is decoded and transformed once; D1,D2,D3 feed every score."
+  },
+  "scores": {
+    "ECG12": "abs robust-z of G12=D1-D2",
+    "ECG1C": "abs robust-z of G1C=D1-0.5*(D2+D3)",
+    "ECG2D": "Mahalanobis distance of (D1-D2,D2-D3) from one pooled real-only robust 2D fit",
+    "ECG2D_envelope": "minimum Mahalanobis distance to five separately fitted real-source robust 2D models",
+    "D1_diagnostic": "abs robust-z of D1; diagnostic only",
+    "robust_univariate": "median center and 1.4826*MAD scale with 1e-6 floor",
+    "robust_2d": "coordinate median and MAD standardization; covariance is Ledoit-Wolf about zero after coordinate-wise 1%/99% winsorization; evaluate distance on unwinsorized standardized values"
+  },
+  "evaluation": {
+    "auroc_direction": "larger two-sided score means more anomalous",
+    "per_generator": "128 generator images versus the same 128 real images",
+    "macro": "unweighted mean of six per-generator AUROCs",
+    "pooled": "all 768 fake images versus the 128 real images",
+    "selection_policy": "report all candidates; no post-screen score is declared confirmatory"
+  },
+  "outputs": {
+    "directory": "outputs/exploratory_srn_cpl_ecg_screen",
+    "files": ["score_fit_features.csv", "genimage_scores.csv", "score_model.json", "metrics.json", "access_audit.json", "report.md"],
+    "overwrite": false
+  },
+  "implementation": {
+    "runner": "run_exploratory_srn_cpl_ecg_screen.py",
+    "runner_sha256": "TO_BE_FROZEN",
+    "tests": "tests/test_run_exploratory_srn_cpl_ecg_screen.py"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "Exploratory fixed fusion of real-only Nyquist surrogate and low-D1 coding gap",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "exploratory_real_only_fixed_fusion",
+  "objective": "Test whether two mechanism-distinct real-only experts improve independent within-GenImage ranking under fixed, label-free scalar fusion.",
+  "claim_boundary": {
+    "allowed": "Exploratory fixed fusion on the path-disjoint GenImage confirmation block.",
+    "forbidden": [
+      "learning weights from fake labels",
+      "calling the same-benchmark confirmation a new external dataset",
+      "claiming Nyquist-specific causality",
+      "accessing Chameleon or DDA-COCO"
+    ]
+  },
+  "parents": {
+    "fresh_real_manifest": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+      "sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf"
+    },
+    "independent_ecg_scores": {
+      "path": "outputs/exploratory_srn_ecg_independent_holdout/scores.csv",
+      "sha256": "d21b857c1f5d3e48b42df3713df7a2fe14c8d7710b7a32267af4bd54215539b3"
+    },
+    "nyquist_predictor": {
+      "path": "outputs/cise_p3_dev/conditional_predictor.pt",
+      "sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888"
+    },
+    "nyquist_projection": {
+      "path": "outputs/realonly_nyquist_surrogate/projection.npz",
+      "sha256": "079f72af8030da54eae1cbb04de91c817461de7ac0d85a5a577eeeb9c56e1cdc"
+    }
+  },
+  "score_fit": {
+    "role": "score_fit",
+    "sources": ["imagenet", "coco_train", "lsun", "flickr2k_hr", "div2k_train_hr"],
+    "images_per_source": 64,
+    "standardization": "separate median and 1.4826*MAD per branch",
+    "clip": [-8.0, 8.0]
+  },
+  "fusion": {
+    "branches": ["low_D1", "S_nyquist_surrogate"],
+    "mean": "0.5*z_lowD1+0.5*z_nyquist",
+    "max": "max(z_lowD1,z_nyquist)",
+    "weights_selected_from_fake": false
+  },
+  "runtime": {"workers": 8},
+  "implementation": {
+    "runner": "run_exploratory_nyquist_lowd1_fusion.py",
+    "runner_sha256": "3f6a01fdcc2a5273ca09ba6470e149af8e2e52dcf500584d9ef4fbb1b07a0736"
+  }
+}

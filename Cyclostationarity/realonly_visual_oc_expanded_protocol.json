@@ -1,0 +1,80 @@
+{
+  "name": "Expanded-real frozen visual one-class global/local detector",
+  "version": "2.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261441,
+  "objective": "Retest the unchanged frozen visual one-class mechanism with substantially broader real support and a larger independent real calibration/gate, after V1 stopped before fake evaluation by one heldout false positive.",
+  "parents": [
+    {"path": "run_realonly_visual_oc.py", "sha256": "66133a146386b7717a0648af6e2248c05b5d4decef0a1af2c1da048be4c7df4d"},
+    {"path": "prepare_visual_oc_expanded_real.py", "sha256": "fe2ff966b52629dbc9dc6b9a72aa9e3e860cbc4957871a6e21cda543d447c788"},
+    {"path": "outputs/realonly_visual_oc_expanded/real_manifest.csv", "sha256": "794ecc38891f0de373ed354b3cb97fc7f82174130a88691accf7071ce8db9110"},
+    {"path": "outputs/realonly_visual_oc_expanded/manifest_audit.json", "sha256": "55a2c81161b5ea8774f5442715d40e097dde1dbe9816c2634b1b7d7eefdcb282"},
+    {"path": "realonly_visual_oc_protocol.json", "sha256": "060fce319375939f3937e9948b5ff5492d3746c3ef96c7212da8b79118d4704a"},
+    {"path": "outputs/realonly_visual_oc/real_only_metrics.json", "sha256": "cb6e011f7ad8f5c3cc4a39b88dadcf5a19330217747291bca1bba3b9816a7115"},
+    {"path": "C:/Users/czh/.cache/huggingface/hub/models--timm--resnet50.a1_in1k/snapshots/767268603ca0cb0bfe326fa87277f19c419566ef/model.safetensors", "sha256": "773525d5821de224f8f30c33377b7a795d7863e08522698200d3217d3f2a41bb"},
+    {"path": "outputs/cise_p2_dev/genimage_development_features.csv", "sha256": "33f0a570f3456bc0a145cf7af9fc1abb9f699a11a87b424151cb03cba00adcaa"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+    "real_counts_per_source": {
+      "reference_fit": 640,
+      "threshold_calibration": 256,
+      "heldout_gate": 128
+    },
+    "genimage_evaluation_metadata": "outputs/cise_p2_dev/genimage_development_features.csv",
+    "chameleon_block_a_metadata": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_metadata": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "backbone": {
+    "name": "resnet50.a1_in1k",
+    "weights": "unchanged frozen public ImageNet-1K pretrained weights",
+    "fine_tuning": false,
+    "AIGC_labels_seen": 0
+  },
+  "preprocessing": {
+    "codec_control": "unchanged in-memory RGB JPEG quality 75, 4:2:0",
+    "test_time_augmentation": false
+  },
+  "one_class_model": {
+    "global_pca_dimension": 128,
+    "global_neighbors": 5,
+    "local_pca_dimension": 64,
+    "local_prototypes": 256,
+    "local_fit_patch_sample": 32768,
+    "all_hyperparameters_changed_from_v1": false,
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "score": {
+    "primary": "S_visual_union",
+    "definition": "unchanged fixed beta=1 smooth maximum of global kNN and local prototype distances",
+    "branch_fit": "128 score-blind images per source from the hash-half of threshold_calibration",
+    "threshold_calibration": "disjoint 128 images per source",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "learned_fusion_weights": false
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before every GenImage fake and every Chameleon image"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator block after the real-only gate",
+    "chameleon": "two historical disjoint blocks, no target calibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "data-scaling test of an unchanged AIGC-label-free one-class detector",
+    "not_allowed": [
+      "calling ImageNet-supervised backbone training label-free",
+      "attributing any difference to architecture rather than expanded real support",
+      "using Chameleon real images for fitting or threshold",
+      "claiming the target source was untouched historically"
+    ]
+  }
+}

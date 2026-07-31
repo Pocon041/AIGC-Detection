@@ -1,0 +1,178 @@
+{
+  "name": "SRN-CPL N2 target-free content-level divisive normalization development gate",
+  "short_name": "srn_cpl_n2_cldn_dev",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "development_real_only_non_unlocking",
+  "objective": "Test whether target-free local activity normalization exposes transferable range-shape information for conditional Haar-null prediction while retaining the N1b scale-conditional calibration gate.",
+  "claim_boundary": {
+    "allowed": "A fresh-real development test of a dimensionless conditional range-shape/null operator and its scale-conditional calibration.",
+    "forbidden": [
+      "calling N2 an AIGC detector",
+      "reading any synthetic-image evaluation pixels, features, labels, or scores",
+      "using any external target-domain real image for model fitting, calibration, or thresholds",
+      "changing activity, epsilon, architecture, split, bins, score direction, or gates after seeing this run",
+      "interpreting failure as rejection of all Nyquist-constrained detector hypotheses"
+    ]
+  },
+  "parents": {
+    "fresh_real_manifest": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+      "sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf",
+      "rows": 1540,
+      "required_label": "real"
+    },
+    "fresh_real_manifest_audit": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/manifest_audit.json",
+      "sha256": "eaed1714b0d133a767ece8121c5b82e6be5324638c3472eaf295d10e8745b4e0",
+      "required_integrity_passed": true
+    }
+  },
+  "data": {
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "model_train_role": "model_train",
+    "model_train_images_per_source": 64,
+    "development_gate_role": "conditional_gate",
+    "development_gate_candidates_per_source": 32,
+    "calibration_images_per_source": 16,
+    "conditional_gate_images_per_source": 16,
+    "development_split_hash_seed": "srn-cpl-n2-cldn-dev-v1-20260731",
+    "development_split_hash_key": "sha256(seed + NUL + source + NUL + content_sha256)",
+    "development_split": "Within each source sort all 32 conditional_gate rows by the fixed hash key and content SHA-256; first 16 are calibration and remaining 16 are conditional gate.",
+    "development_split_digest": "ea6659dfdaa3e9a226e42ad82bca7be984a604209a22013ccb8d1a063e564327",
+    "development_split_digest_rows": "calibration then conditional_gate; frozen source order; role,source,content_sha256 followed by LF",
+    "identity_boundary": "All model-train, calibration, and conditional-gate rows are path-, content-, and pHash-disjoint under the parent manifest audit."
+  },
+  "preprocessing": {
+    "decode": "Pillow ImageOps.exif_transpose then RGB",
+    "crop": "native deterministic 256x256 center crop; no resize",
+    "resolution": 256,
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "haar": "orthonormal 2x2 Haar",
+    "levels": 3,
+    "recursive_phase_paths_by_level": [4, 16, 64],
+    "boundary": "wrap",
+    "range_context_size": 5,
+    "training_stride": 8,
+    "calibration_stride": 2,
+    "gate_stride": 2,
+    "level_weighting": "equal",
+    "target_weighting": "equal"
+  },
+  "activity": {
+    "definition": "a_j=sqrt(epsilon_l^2 + 0.5*mean((r-rbar)^2) + 0.5*mean_{k!=j}(h_k^2))",
+    "target_free": true,
+    "epsilon_fit_role": "model_train only",
+    "epsilon_fit_statistic": "linear quantile of unregularized target-free activity pooled over all three target masks within each level",
+    "epsilon_quantile": 0.01,
+    "epsilon_floor": 0.000001,
+    "epsilon_source_specific": false,
+    "range_shape": "((r_center-rbar), row-major neighbours-r_center)/a_j",
+    "observed_null_input": "h_k/a_j for k!=j; target slot exact zero",
+    "response": "y_j=h_j/a_j",
+    "raw_location": "mu_j=a_j*m_j",
+    "raw_scale": "s_j=a_j*tau_j",
+    "raw_nll": "log(a_j)+StudentT_NLL(y_j;m_j,tau_j)",
+    "no_target_leakage": "Changing h_j must leave a_j, every network input, mu_j, and s_j bitwise unchanged; their gradients with respect to h_j must be exactly zero."
+  },
+  "models": {
+    "activity_only_name": "A",
+    "full_shape_name": "F",
+    "fair_comparison": "A and F share activity, response, observed siblings, architecture, optimizer, order, and initialization; A alone receives 25 exact zeros instead of range shape.",
+    "input": "range_shape25 + masked_sibling_ratio3 + target_onehot3 + level_onehot3 = 34",
+    "mean_network": [34, 64, 64, 1],
+    "scale_network": [34, 64, 64, 1],
+    "activation": "SiLU",
+    "degrees_of_freedom": 5.0,
+    "normalized_scale": "softplus(raw_tau)+0.001",
+    "normalized_scale_floor": 0.001,
+    "initialization_seed": 2026073111,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "epochs": 8,
+    "token_batch_size": 4096,
+    "gradient_clip_norm": 5.0,
+    "training_order_seed": 2026073112,
+    "mixed_precision": false,
+    "loss_dtype": "FP32",
+    "early_stopping": false
+  },
+  "conditional_gate": {
+    "range_nll_gain": "raw NLL A minus raw NLL F, equal over levels and targets then equal-source macro mean",
+    "range_mse_gain": "dimensionless response MSE A minus F, equal over levels and targets then equal-source macro mean",
+    "bootstrap_unit": "image",
+    "bootstrap_stratification": "source",
+    "required_direction": "positive",
+    "note": "Because A and F share identical deterministic activity, the log(a_j) Jacobian cancels exactly in their NLL difference."
+  },
+  "calibration": {
+    "inheritance": "N1b NCRE gate retained without looser tolerances",
+    "conditioning_cells": "level x target x F raw-predicted-scale bin",
+    "scale_bin_quantiles": [0.0, 0.5, 0.9, 0.99, 1.0],
+    "operational_bin_edges": "[-infinity,q50,q90,q99,+infinity]",
+    "scale_quantile_method": "linear",
+    "nominal_central_coverages": [0.5, 0.8, 0.95],
+    "empirical_statistic": "abs((y-m_F)/tau_F)",
+    "empirical_threshold_quantile_method": "higher",
+    "raw_threshold": "absolute Student-t(df=5) quantile at (1+coverage)/2",
+    "raw_A_and_F_strata": "identical F raw-scale cells for the same tokens",
+    "cell_weighting": "equal over levels, targets, bins, and nominal coverages",
+    "source_weighting": "equal macro mean over sources",
+    "minimum_calibration_tokens_per_cell_bin": 1000,
+    "minimum_gate_tokens_per_source_cell_bin": 256,
+    "NCRE": "sqrt(mean_cells,alpha((coverage-alpha)^2/(alpha*(1-alpha))))"
+  },
+  "bootstrap": {
+    "unit": "image",
+    "stratification": "source",
+    "replicates": 2000,
+    "seed": 2026073113,
+    "interval": "percentile 95%"
+  },
+  "pass": {
+    "range_nll_gain_lower_ci_strictly_above": 0.0,
+    "range_mse_gain_lower_ci_strictly_above": 0.0,
+    "range_nll_gain_each_source_strictly_above": 0.0,
+    "range_nll_gain_positive_images_per_source_at_least": 10,
+    "empirical_F_NCRE_upper_ci_strictly_below": 0.1,
+    "empirical_F_tail_NCRE_upper_ci_strictly_below": 0.1,
+    "empirical_F_worst_source_NCRE_upper_ci_strictly_below": 0.15,
+    "raw_shape_improvement_lower_ci_strictly_above": 0.0,
+    "raw_shape_improvement_each_source_point_strictly_above": 0.0,
+    "empirical_transfer_improvement_lower_ci_strictly_above": 0.0,
+    "maximum_normalized_scale_floor_fraction": 0.005,
+    "all_scale_bin_edges_strict": true,
+    "all_empirical_thresholds_strict": true,
+    "all_supports_met": true,
+    "all_values_finite": true
+  },
+  "decision": {
+    "success_label": "TARGET_FREE_CLDN_OPERATOR_ESTABLISHED_DEV_ONLY",
+    "failure_label": "TARGET_FREE_CLDN_OPERATOR_NOT_ESTABLISHED",
+    "success_action": "Freeze a separate real-only image score before accessing any target evaluation.",
+    "failure_action": "Stop this CLDN parameterization; do not tune it on target data."
+  },
+  "implementation_hashes": {
+    "runner": "c2ec3c63fd28b443e6c2d95ac92cf3296c72b615f76e9a99f821fd8a308077d8",
+    "cldn_core": "d626098eb1cc846e9f9f6d8d3b2969db98e77b877be8657df1adb33896bd1f15",
+    "range_null": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+  },
+  "run_policy": {
+    "one_shot_output": true,
+    "exclusive_lock": "outputs/realonly_srn_cpl_n2_cldn_dev/.run.lock",
+    "protected_outputs": ["checkpoint.pt", "calibration.json", "metrics.json"],
+    "overwrite": false
+  },
+  "deferred_evaluation": {
+    "target_evaluation": "forbidden until the real-only development gate and a separately frozen image score pass their stated prerequisites",
+    "external_zero_shot": "forbidden in N2 development"
+  }
+}

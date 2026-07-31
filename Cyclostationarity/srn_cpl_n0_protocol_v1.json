@@ -1,0 +1,100 @@
+{
+  "name": "SRN-CPL N0 analytic native range/null development audit",
+  "short_name": "srn_cpl_n0",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "development_real_only_non_unlocking",
+  "objective": "Audit the numerical chain and the range-specific conditional gain of a deliberately weak analytic Student-t lower bound before training the neural SRN-CPL model.",
+  "claim_boundary": {
+    "allowed": "A real-only construct-validity and implementation audit for native multiscale all-phase-path Haar range/null conditioning.",
+    "forbidden": [
+      "calling N0 a detector",
+      "using N0 to unlock a GenImage or Chameleon evaluation",
+      "interpreting failure as rejection of the Nyquist-constrained statistical hypothesis",
+      "reading any fake, GenImage evaluation image, Chameleon image, DDA-COCO image, target score, or target metric",
+      "selecting a score direction or a fake-facing hyperparameter"
+    ]
+  },
+  "parents": {
+    "real_crosswalk": {
+      "path": "outputs/realonly_lpics_p0/real_crosswalk.csv",
+      "sha256": "64a076aecd148d5b0f3fb1d1d62b1ed493ceff69430079716495d34c4c48f6de",
+      "rows": 720,
+      "required_label": "real"
+    }
+  },
+  "data": {
+    "sources": ["imagenet", "coco_train", "lsun", "flickr2k_hr", "div2k_train_hr"],
+    "model_fit_role": "scale_fit",
+    "model_fit_images_per_source": 64,
+    "conditional_gate_role": "direction_fit",
+    "conditional_gate_images_per_source": 16,
+    "role_column": "lpics_role",
+    "note": "These historical real roles are reused only for a development audit. A later formal D0 must use newly registered, content-disjoint real gate/calibration/reference/heldout roles."
+  },
+  "preprocessing": {
+    "decode": "Pillow ImageOps.exif_transpose then RGB",
+    "crop": "deterministic native 256x256 center crop with no resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "haar": "orthonormal 2x2 Haar",
+    "levels": 3,
+    "phase_paths_by_level": [4, 16, 64],
+    "boundary": "wrap",
+    "range_context_size": 3,
+    "analytic_context": "central range coefficient only; the surrounding range context is reserved for N1",
+    "model_fit_coarse_stride": 8,
+    "conditional_gate_coarse_stride": 2,
+    "translation_audit_coarse_stride": 1,
+    "level_aggregation": "equal weight over the three levels",
+    "null_aggregation": "equal weight over the three null targets"
+  },
+  "model": {
+    "family": "single fixed-df 4D multivariate Student-t per level",
+    "joint_order": ["range", "null_h", "null_v", "null_d"],
+    "degrees_of_freedom": 5.0,
+    "trace_preserving_shrinkage": 0.05,
+    "scale_floor": 1e-6,
+    "maximum_em_iterations": 100,
+    "relative_tolerance": 1e-7,
+    "raise_on_nonconvergence": true,
+    "pit_boundary_tolerance": 1e-12,
+    "nested_factors": {
+      "marginal": "p(n_j)",
+      "null_only": "p(n_j | n_-j)",
+      "full": "p(n_j | range, n_-j)"
+    },
+    "analytic_control_boundary": "All three factors are derived from the same fitted 4D joint model. Null-only scoring does not read the observed range value, but joint EM weights used range during fitting. N0 is therefore a coherent analytic conditional-information audit, not an independently trained equal-capacity range ablation. N1 must train null-only and full controls separately."
+  },
+  "statistics": {
+    "bootstrap_unit": "image",
+    "bootstrap_stratification": "source",
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 2026073101,
+    "coverage_levels": [0.5, 0.8, 0.95],
+    "translation_audit_shifts_yx": [[1, 0], [0, 1], [1, 1]],
+    "translation_audit_images_per_source": 1,
+    "shuffle_control": "within-image deterministic permutation of range while keeping all three null coordinates fixed"
+  },
+  "analytic_signal_audit": {
+    "joint_gain_macro_lower_ci_strictly_above": 0.0,
+    "range_gain_macro_lower_ci_strictly_above": 0.0,
+    "range_mse_gain_macro_lower_ci_strictly_above": 0.0,
+    "shuffle_penalty_macro_lower_ci_strictly_above": 0.0,
+    "range_gain_source_mean_strictly_above": 0.0,
+    "range_gain_positive_images_per_source_at_least": 10,
+    "maximum_scale_floor_fraction": 0.005,
+    "maximum_translation_relative_difference": 1e-10,
+    "interpretation": "Passing means only that the analytic lower bound sees real range-specific dependence. Failing means only that this 4D elliptical lower bound did not establish it."
+  },
+  "implementation_hashes": {
+    "runner": "91edc82e0be99d8affb40cda190c82c92c674d881d4b673a9004126992a8e1b3",
+    "srn_cpl_math": "c507d3b04228412ca25dfb1d1cae209f9c9f2ea8a3e1aa6e732f71ac215e2c46",
+    "srn_range_null": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+  },
+  "deferred_evaluation": {
+    "new_genimage_holdout": "forbidden",
+    "chameleon": "forbidden",
+    "dda_coco": "disabled"
+  }
+}

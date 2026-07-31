@@ -1,0 +1,306 @@
+{
+  "name": "PATCH-MIL-P0-v0.1-ResNet50",
+  "version": "0.1",
+  "status": "review_pending_final_code_audit",
+  "frozen_at": "2026-07-31",
+  "locked": false,
+  "seed": 2026073104,
+  "scientific_track": {
+    "type": "supervised_performance",
+    "is_real_only": false,
+    "is_one_class_ood": false,
+    "is_confirmation": false,
+    "data_status": "historical GenImage development reuse",
+    "allowed_claim": "development evidence for a supervised frozen-ResNet50 patch-MIL candidate"
+  },
+  "hard_denials": {
+    "path_substrings_casefold": [
+      "chameleon"
+    ],
+    "deny_before": [
+      "stat",
+      "resolve",
+      "open",
+      "hash",
+      "decode"
+    ],
+    "chameleon_image_reads": 0,
+    "chameleon_label_reads": 0,
+    "chameleon_threshold_uses": 0,
+    "chameleon_model_selection_uses": 0,
+    "on_violation": "abort before filesystem access"
+  },
+  "manifest": {
+    "path": "outputs/patch_mil_p0/manifest.csv",
+    "sha256": "fa6d57f71be566736cccfaf313ac943eff1e07e120976be15bbaa79d7d419d35",
+    "audit_path": "outputs/patch_mil_p0/manifest_audit.json",
+    "parent_csv": "outputs/cise_p3_dev/genimage_development_scores.csv",
+    "parent_csv_sha256": "c8c0acf0c80c8bcd2e38c6d0ad66ee03e1acd6352eed322c3b5dfd77830ee47a",
+    "selection_key": "sha256(utf8(decimal_seed + '|' + exact_parent_csv_path))",
+    "generator_order": [
+      "adm",
+      "glide",
+      "midjourney",
+      "sdv5",
+      "vqdm",
+      "wukong"
+    ],
+    "rows": 240,
+    "real_rows": 120,
+    "fake_rows": 120,
+    "groups": 6,
+    "real_per_group": 20,
+    "fake_per_group": 20,
+    "all_paths_unique_casefold": true,
+    "all_content_ids_unique_casefold": true,
+    "only_source": "genimage",
+    "only_role": "development_test",
+    "real_basename_invariant": "ILSVRC2012_val_*.JPEG",
+    "pretraining_provenance_limitation": "public ResNet50 weights are ImageNet-train pretrained; standard train/val split provides no claimed exact overlap, but local weights cannot prove training membership; semantic control blocks class/domain familiarity but cannot prove no overlap",
+    "p3_column": "S_P3",
+    "p3_direction": "higher_is_fake"
+  },
+  "backbone": {
+    "model": "timm/resnet50.a1_in1k",
+    "timm_create_model_name": "resnet50.a1_in1k",
+    "features_only": false,
+    "layer3_capture": "forward_hook",
+    "classifier_logits": 1000,
+    "single_forward_per_image": true,
+    "semantic_layer": "layer3",
+    "reduction": 16,
+    "feature_shape_chw": [
+      1024,
+      14,
+      14
+    ],
+    "spatial_flatten_order": "row_major",
+    "patch_count": 196,
+    "feature_dimension": 1024,
+    "patch_l2_normalization": false,
+    "projection": null,
+    "frozen": true,
+    "mode": "eval",
+    "weight_path": "C:/Users/czh/.cache/huggingface/hub/models--timm--resnet50.a1_in1k/snapshots/767268603ca0cb0bfe326fa87277f19c419566ef/model.safetensors",
+    "weight_sha256": "773525d5821de224f8f30c33377b7a795d7863e08522698200d3217d3f2a41bb",
+    "dinov2_active": false,
+    "alternative_backbones": [],
+    "post_outcome_switching": "forbidden"
+  },
+  "environment": {
+    "conda_environment": "EIT",
+    "python": "3.13.2",
+    "numpy": "2.2.4",
+    "torch": "2.7.0+cu126",
+    "timm": "1.0.21",
+    "Pillow": "11.2.1",
+    "scikit_learn": "1.6.1",
+    "cuda_runtime": "12.6",
+    "cudnn": 90701,
+    "cublas_workspace_config": ":4096:8",
+    "cublas_workspace_config_set_before_torch_import": true,
+    "deterministic_algorithms": true,
+    "cudnn_benchmark": false,
+    "cuda_matmul_tf32": false,
+    "cudnn_tf32": false
+  },
+  "input_pipeline": {
+    "decode": "Pillow decode then RGB",
+    "square_center_crop": true,
+    "square_offset": "floor remainder on left and top",
+    "resize": [
+      259,
+      259
+    ],
+    "resize_interpolation": "Pillow BICUBIC",
+    "center_crop_xyxy": [
+      17,
+      17,
+      241,
+      241
+    ],
+    "jpeg": {
+      "quality": 75,
+      "subsampling": 2,
+      "optimize": false,
+      "progressive": false,
+      "roundtrips": 1
+    },
+    "jpeg_postprocess": "decode memory bytes and convert RGB",
+    "tensor_dtype": "float32",
+    "tensor_range_before_normalize": [
+      0.0,
+      1.0
+    ],
+    "imagenet_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "imagenet_std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "augmentation": "none"
+  },
+  "head": {
+    "type": "one linear patch logit",
+    "formula": "ell_ij = w^T f_ij + b",
+    "w_initialization": 0.0,
+    "b_initialization": 0.0,
+    "aggregator": "boundary_tie_averaged_topk_patch_logits_mean",
+    "top_fraction": 0.1,
+    "top_k_rule": "ceil(top_fraction * patch_count)",
+    "top_k": 20,
+    "ties": "for cutoff tau, entries above tau receive gradient 1/k and all entries equal to tau share residual gradient (k-|A|)/(k|T|)",
+    "forward_value": "exact ordinary top-k mean",
+    "all_equal_subgradient": "uniform 1/196 over all spatial patches",
+    "spatial_permutation_equivariant": true,
+    "bias_identifiability": "b cancels exactly from paired score differences",
+    "bias_fixed_constant": 0.0,
+    "bias_in_optimizer": false
+  },
+  "training": {
+    "scheme": "leave_one_generator_and_paired_real_group_out",
+    "folds": 6,
+    "train_groups_per_fold": 5,
+    "heldout_rows_per_fold": 40,
+    "group_loss": "mean of all 20x20 softplus(-(S_fake-S_real)) pairs",
+    "group_reducer": "torch.stack(group_losses).max()",
+    "optimizer": "torch.optim.Adam",
+    "full_batch": true,
+    "learning_rate": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "steps": 300,
+    "l2_w": 0.001,
+    "l2_b": 0.0,
+    "scheduler": null,
+    "early_stopping": false,
+    "adamw": false,
+    "initial_hardmax_expected_loss": "log(2)",
+    "initial_hardmax_spread_at_most": 1e-12,
+    "hardmax_exact_tie_backward": "scalar torch.max without dim splits gradient uniformly across all equal maxima",
+    "initial_hardmax_tie_gradient": 0.2,
+    "initial_bias_gradient_abs_at_most": 1e-12,
+    "output": "one heldout-fold OOF score per row"
+  },
+  "gap_localization_control": {
+    "features": "same frozen layer3 196x1024 features",
+    "head_and_training": "identical linear rank GroupDRO head and 6-fold LOGO protocol",
+    "only_change": "aggregate all 196 patch logits by arithmetic mean",
+    "top_k_equivalent": 196,
+    "implementation": "precompute mean of all 196 frozen patch features once, then use a one-patch linear score; algebraically exact",
+    "required_patch_macro_gain": 0.02,
+    "required_paired_bootstrap_lower": "strictly greater than 0",
+    "fusion_or_residualization": "forbidden"
+  },
+  "statistics": {
+    "generator_auc": "20 heldout fake versus paired 20 heldout real",
+    "macro_auc": "unweighted arithmetic mean of six generator AUROCs",
+    "primary_delta": "PATCH-MIL macro AUROC minus same-row P3 macro AUROC",
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 2026073104,
+    "bootstrap_sampling": "within each generator group independently resample 20 fake and 20 real with replacement; PATCH and P3 share indices",
+    "bootstrap_interval": "numpy quantile [0.025,0.975], method=linear",
+    "permutation_replicates": 20,
+    "permutation_fail_fast": true,
+    "permutation_not_run_status": "not_run_due_to_irreversible_prior_gate_failure",
+    "permutation_seed": "2026073104 + replicate_index",
+    "permutation": "within each 40-row group permute labels while preserving 20 assigned-fake and 20 assigned-real; evaluate heldout against true labels"
+  },
+  "metadata_shortcut_audit": {
+    "auc_reporting": "report raw per-generator and macro AUROC, plus two_sided_auc=max(raw_auc,1-raw_auc) per generator and its macro mean",
+    "features": [
+      "final_memory_jpeg_byte_length",
+      "decoded_rgb_mean_r",
+      "decoded_rgb_mean_g",
+      "decoded_rgb_mean_b",
+      "decoded_rgb_population_variance_r",
+      "decoded_rgb_population_variance_g",
+      "decoded_rgb_population_variance_b"
+    ],
+    "rgb_range": [
+      0.0,
+      1.0
+    ],
+    "variance_ddof": 0,
+    "train_fold_standardization_std_floor": 1e-12,
+    "classifier": "sklearn LogisticRegression(penalty=l2,C=1,solver=lbfgs,max_iter=1000,random_state=seed+fold_index)",
+    "forbidden": [
+      "source file byte length",
+      "EXIF",
+      "filename tokens",
+      "path tokens"
+    ],
+    "extended_codec_negative_control": {
+      "dimension": 41,
+      "includes_base7": true,
+      "luminance": "Y=0.299R+0.587G+0.114B on final decoded memory JPEG",
+      "residual_summaries": "mean_abs,rms,absolute_q90 for horizontal difference, vertical difference, 4-neighbor Laplacian, and 3x3 binomial highpass",
+      "jpeg_phase": "log energy ratio for each of 8 horizontal and 8 vertical adjacent-difference phases",
+      "radial_frequency": "log mean Hann-windowed FFT power in radial bands [0,.1,.2,.3,.4,.5,.71]",
+      "classifier": "same train-fold-standardized fixed LOGO L2 logistic",
+      "head_access": false
+    },
+    "semantic_negative_control": {
+      "features": "same-forward frozen ResNet50 1000-way ImageNet logits",
+      "classifier": "same train-fold-standardized fixed LOGO L2 logistic",
+      "head_access": false
+    }
+  },
+  "go_no_go": {
+    "all_required": true,
+    "fail_fast_order": "run Patch,P3,GAP,base7,codec,semantic and both bootstraps first; if any of these irreversible gates fails, skip all label permutations and record not_run_due_to_irreversible_prior_gate_failure",
+    "patch_macro_minus_p3_at_least": 0.02,
+    "bootstrap_ci95_lower_strictly_greater_than": 0.0,
+    "each_generator_auc_strictly_greater_than": 0.6,
+    "permutation_macro_mean_closed_interval": [
+      0.45,
+      0.55
+    ],
+    "metadata_logistic_two_sided_logo_macro_auc_at_most": 0.6,
+    "codec_logistic_two_sided_logo_macro_auc_at_most": 0.6,
+    "codec_logistic_two_sided_each_generator_auc_at_most": 0.7,
+    "semantic_logistic_two_sided_logo_macro_auc_at_most": 0.6,
+    "semantic_logistic_two_sided_each_generator_auc_at_most": 0.7,
+    "patch_macro_minus_gap_at_least": 0.02,
+    "patch_minus_gap_bootstrap_ci95_lower_strictly_greater_than": 0.0,
+    "on_any_failure": [
+      "stop PATCH-MIL P0",
+      "do not fuse with P3",
+      "do not switch or expand backbone or layer",
+      "do not change top-k or augmentation",
+      "do not read Chameleon for diagnosis"
+    ]
+  },
+  "execution": {
+    "device": "cuda:0",
+    "batch_size": 16,
+    "feature_storage_dtype": "float32",
+    "explicit_cli_grant": "--execute-locked-protocol",
+    "without_grant": "metadata and artifact preflight only; no model construction, image open, or forward",
+    "output_directory": "outputs/patch_mil_p0/run_v0_1",
+    "publish": "write to a fresh PID staging directory and atomically rename; refuse existing final output",
+    "source_content_binding": "hash exact source bytes used for decode; require 240 globally unique SHA-256 values before any head fit"
+  },
+  "implementation": {
+    "runner_path": "run_patch_mil_p0.py",
+    "runner_sha256": "e0059ba1795d78217dc22c303a15273e5dac68bfb22c3c2de285eae9bbc175c7",
+    "manifest_builder_path": "build_patch_mil_p0_preflight.py",
+    "manifest_builder_sha256": "c3815cf190cefd703051402b734741473f48b19234ec18b4a51343f2afb8d9c9",
+    "documentation_path": "PATCH_MIL_P0_PROTOCOL.md",
+    "documentation_sha256": "6cd2bad44b2cf4b61596d0782fa6c885b1e8b79758f88cbd6c1195e27f106e87",
+    "manifest_audit_path": "outputs/patch_mil_p0/manifest_audit.json",
+    "manifest_audit_sha256": "371bda6a017f1cc1186e768eedcc5f86eedf1d783b7ce84a6b9fda4261b9a123",
+    "test_path": "test_run_patch_mil_p0.py",
+    "test_sha256": "f2c682927e65f70f71915421262cfdcfa15f8e7c998072741cb21c3cbb2df2a3",
+    "external_lock_path": "PATCH_MIL_P0_LOCK.json",
+    "protocol_hash_rule": "sha256(json.dumps(protocol with implementation.protocol_canonical_sha256_excluding_self set to null,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False))",
+    "protocol_canonical_sha256_excluding_self": null
+  }
+}

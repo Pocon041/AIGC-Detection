@@ -1,0 +1,28 @@
+{
+  "query_date": "2026-07-31",
+  "purpose": "Verify whether the official ZED zero-shot AIGI detector implementation is publicly runnable and identify a stronger open comparator.",
+  "results": [
+    {
+      "title": "ZED official repository",
+      "url": "https://github.com/grip-unina/ZED",
+      "type": "official_code",
+      "finding": "The repository README still states that code is coming soon, so it is not currently a runnable baseline."
+    },
+    {
+      "title": "Zero-Shot Detection of AI-Generated Images",
+      "url": "https://arxiv.org/abs/2409.15875",
+      "type": "primary_preprint"
+    },
+    {
+      "title": "Zero-Shot Detection of AI-Generated Images (ECCV 2024)",
+      "url": "https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/02665.pdf",
+      "type": "primary_conference_paper"
+    },
+    {
+      "title": "Forensic Self-Descriptions official repository",
+      "url": "https://github.com/ductai199x/Forensic-Self-Descriptions-CVPR25",
+      "type": "official_code",
+      "finding": "Potential runnable external comparator with released code and weights; evaluation is deferred until the real-only mechanism protocol is frozen."
+    }
+  ]
+}

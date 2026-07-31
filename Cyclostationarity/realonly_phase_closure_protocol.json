@@ -1,0 +1,385 @@
+{
+  "name": "Real-only phase-closure deficit pilot",
+  "short_name": "realonly_phase_closure",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "objective": "Evaluate a fixed normalized higher-order Fourier phase-closure naturalness score using only preregistered real-image fitting, perturbation, calibration, and heldout roles before any deferred detector evaluation.",
+  "seeds": {
+    "phase_jitter_direction_fit": [1729, 2718],
+    "phase_jitter_disjoint_positive_control": 31415
+  },
+  "manifest_plan": {
+    "action": "reuse_frozen_manifest_without_rebuilding_or_resampling",
+    "path": "outputs/realonly_cits/real_manifest.csv",
+    "sha256": "00aac77cd997327896bf2b72f77bb1b0ccc189d109111e06a96eda908de64cf3",
+    "required_columns": [
+      "path",
+      "source",
+      "source_parent",
+      "source_split",
+      "role",
+      "label",
+      "content_sha256",
+      "phash64",
+      "selection_seed",
+      "selection_order"
+    ],
+    "identity_check": "verify the exact frozen SHA256 before parsing the manifest or loading any image",
+    "new_manifest_allowed": false,
+    "row_selection_or_role_reassignment_allowed": false,
+    "required_label": "real",
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "role_aliases": {
+      "direction_fit": {
+        "manifest_role": "predictor_gate",
+        "images_per_source": 32
+      },
+      "surrogate_gate": {
+        "manifest_role": "density_reference",
+        "images_per_source": 160
+      },
+      "negative_control": {
+        "manifest_role": "patch_calibration",
+        "images_per_source": 80
+      },
+      "threshold_calibration": {
+        "manifest_role": "threshold_calibration",
+        "images_per_source": 56
+      },
+      "heldout": {
+        "manifest_role": "heldout_gate",
+        "images_per_source": 56
+      }
+    },
+    "required_total_images_per_source": 384,
+    "required_total_images": 1920,
+    "role_disjointness": "inherited exactly from the frozen real-only CITS manifest; a path or content identity appearing in more than one role is a blocking failure"
+  },
+  "preprocessing": {
+    "decode": "Pillow ImageOps.exif_transpose followed by conversion to RGB",
+    "eligibility": "EXIF-oriented width and height must both be at least 256 pixels",
+    "crop": "direct deterministic 256x256 center crop from the EXIF-oriented RGB image",
+    "resize": "none",
+    "rgb_numeric_representation": "float64 RGB divided by 255",
+    "luma_definition": "float64 Y = 0.299*R + 0.587*G + 0.114*B from RGB/255",
+    "window": "none",
+    "transform": "np.fft.fft2 on the full 256x256 luma array",
+    "fft_normalization": "NumPy default backward convention; irrelevant after explicit triplet normalization",
+    "spatial_boundary_for_invariance_controls": "circular"
+  },
+  "phase_closure_feature_bank": {
+    "frozen": true,
+    "image_shape_yx": [256, 256],
+    "signed_frequency_coordinate_order": ["k0_axis0", "k1_axis1"],
+    "fft_index_mapping": "for signed coordinate (k0,k1), access X[k0 mod 256, k1 mod 256]",
+    "radial_families": [
+      {"name": "cross_low_mid", "r1": 6, "r2": 12},
+      {"name": "cross_mid_high", "r1": 12, "r2": 24},
+      {"name": "same_mid", "r1": 12, "r2": 12}
+    ],
+    "cross_scale_relation_order": ["collinear_0", "acute_45", "orthogonal_90", "obtuse_135"],
+    "same_scale_relation_order": ["acute_45", "right_obtuse_equiv"],
+    "same_scale_exclusions": "exclude repeated-input collinear closures because their injected closure-phase variance is 5*s^2 rather than the 3*s^2 of distinct-frequency triplets; merge the ordered 90/135-degree same-scale descriptions because full zero-sum permutation symmetry makes them the same canonical classes",
+    "primitive_pair_templates_by_relation": {
+      "collinear_0": [
+        "((1,0),(1,0))",
+        "((1,1),(1,1))",
+        "((2,1),(2,1))"
+      ],
+      "acute_45": [
+        "((1,0),(1,1))",
+        "((1,1),(0,1))",
+        "((2,1),(1,3))"
+      ],
+      "orthogonal_90": [
+        "((1,0),(0,1))",
+        "((1,1),(-1,1))",
+        "((2,1),(-1,2))"
+      ],
+      "obtuse_135": [
+        "((1,0),(-1,1))",
+        "((1,1),(-1,0))",
+        "((2,1),(-3,1))"
+      ]
+    },
+    "right_obtuse_equiv_template_rule": "same_mid right_obtuse_equiv reuses the orthogonal_90 primitive templates; under full zero-sum permutation/conjugacy, the corresponding ordered same-scale obtuse descriptions contain no additional canonical closure class",
+    "base_pair_scaling": "for primitive pair (u1,u2) and radial family (r1,r2), set w1 = r1*u1 and w2 = r2*u2",
+    "triplet_rule": "w3 = w1 + w2 in signed integer coordinates",
+    "d4_transform_order": [
+      "(k0,k1)",
+      "(-k1,k0)",
+      "(-k0,-k1)",
+      "(k1,-k0)",
+      "(k0,-k1)",
+      "(k1,k0)",
+      "(-k0,k1)",
+      "(-k1,-k0)"
+    ],
+    "orbit_construction": "for each relation's three primitive templates in listed order, scale by the family's (r1,r2), apply each D4 transform in listed order to both base vectors, recompute w3, then quotient all permutations of the zero-sum triple (w1,w2,-w3) and its all-negative real-signal conjugate",
+    "canonical_key": "lexicographic minimum of sorted((w1,w2,-w3)) and sorted((-w1,-w2,w3)); this is the full permutation/conjugacy class of the symmetric zero-sum product X(w1)X(w2)X(-w3)",
+    "cross_group_ownership": "first form the locally unique canonical candidates for all 10 groups; if a canonical class is proposed by multiple groups, assign it to the candidate group having the smaller local candidate count, breaking ties by frozen group order; retain that group's first stored representative",
+    "coordinate_validity": {
+      "signed_range_inclusive": [-127, 127],
+      "exclude_dc": true,
+      "exclude_nyquist_lines": "exclude any coordinate with a -128 component; the frozen signed range [-127,127] enforces this directly",
+      "scope": "all of w1, w2, and w3"
+    },
+    "group_order": "the two cross-scale families each use [collinear_0,acute_45,orthogonal_90,obtuse_135], followed by same_mid [acute_45,right_obtuse_equiv]",
+    "group_names_and_feature_columns": [
+      "pcd_cross_low_mid_collinear_0",
+      "pcd_cross_low_mid_acute_45",
+      "pcd_cross_low_mid_orthogonal_90",
+      "pcd_cross_low_mid_obtuse_135",
+      "pcd_cross_mid_high_collinear_0",
+      "pcd_cross_mid_high_acute_45",
+      "pcd_cross_mid_high_orthogonal_90",
+      "pcd_cross_mid_high_obtuse_135",
+      "pcd_same_mid_acute_45",
+      "pcd_same_mid_right_obtuse_equiv"
+    ],
+    "group_count": 10,
+    "serialized_bank_sha256": "54b0147b4b944227c26b37545d3697c4fbc3deceb30b0dc29e23ea6de25d67df",
+    "serialized_bank_hash_definition": "SHA256 of compact sorted-key JSON for the ordered list of groups, each containing name, radial_family, input_scales, angle_relation, and the ordered integer triplets, exactly as produced by run_realonly_phase_closure._bank_payload",
+    "triplet_counts_in_group_order": [8, 12, 12, 10, 8, 12, 12, 8, 8, 8],
+    "frequency_reuse_audit": {
+      "unique_signed_bins": 116,
+      "maximum_reuse_count": 14,
+      "reuse_histogram_count_to_bins": [[1,73],[2,10],[3,7],[4,6],[5,8],[6,2],[7,2],[9,2],[11,3],[12,1],[13,1],[14,1]],
+      "interpretation": "descriptive frozen-bank audit only; triplets and frequency bins are not treated as independent statistical samples"
+    },
+    "triplet_normalization": {
+      "formula": "q = X(w1)*X(w2)*conj(X(w3)) / (abs(X(w1))*abs(X(w2))*abs(X(w3)))",
+      "epsilon": 0.0,
+      "epsilon_rule": "if any individual coefficient magnitude is exactly zero, set that triplet q to complex zero; otherwise normalize each coefficient by its exact magnitude with no additive ridge or positive cutoff",
+      "near_degeneracy_audit": "report per role and source the fraction of bank coefficient magnitudes below 1e-12 and below 1e-9 times the per-image DC magnitude; audit only and never delete a triplet, alter a score, select a group, or gate promotion"
+    },
+    "group_feature": "absolute value of the arithmetic mean of Re(q) over globally unique zero-sum permutation/conjugacy classes assigned to that group; taking Re(q) is the implicit equal average of a retained q and its omitted conjugate, while canonical classes receive equal weight regardless of their multiplicity in the pre-quotient three-template D4 expansion",
+    "multiplicity_boundary": "this unique-class equal-weight statistic is D4 invariant but is not claimed to equal the multiplicity-weighted raw three-template by eight-transform orbit mean",
+    "numeric_dtype": "complex128 FFT and closure arithmetic; float64 output features"
+  },
+  "phase_jitter": {
+    "amplitude_preservation": "exact in Fourier space before inverse-transform roundoff",
+    "generator": "np.random.default_rng(seed), whose bit generator is PCG64",
+    "base_field": "draw A[y,x] independently from standard Normal(0,1)",
+    "antisymmetric_phase_field": "delta[k] = (A[k] - A[-k mod 256]) / sqrt(2)",
+    "strength_semantics": "away from self-conjugate bins, delta has unit marginal standard deviation, so strength is the marginal phase-jitter standard deviation in radians",
+    "self_conjugate_bins": "delta is exactly zero at the four bins whose two indices are each 0 or 128",
+    "perturbed_spectrum": "X_jitter[k] = X[k] * exp(1j * strength * delta[k])",
+    "inverse": "np.fft.ifft2 followed by a blocking maximum-imaginary-residual tolerance check and extraction of the real part",
+    "image_keying": "for each role, seed, and manifest row, split the 64 lowercase hexadecimal content_sha256 characters left-to-right into eight consecutive 8-hex-digit unsigned 32-bit integers (big-endian textual interpretation), then initialize a fresh PCG64 stream with SeedSequence([seed, word0, ..., word7]); this makes each image independent and ordering-invariant",
+    "nested_strengths": "within an image and seed, reuse the same delta field at every strength",
+    "clipping_after_inverse": false,
+    "requantization_after_inverse": false
+  },
+  "direction_fit": {
+    "role": "direction_fit",
+    "images_per_source": 32,
+    "strengths": [0.25, 0.5],
+    "seeds": [1729, 2718],
+    "normalizer_fit": {
+      "data": "original unjittered direction-fit features only",
+      "source_weighting": "exactly equal contribution from each of the five sources",
+      "center_per_group": "source-balanced pooled median",
+      "scale_per_group": "max(1.4826 * source-balanced pooled MAD about the frozen center, 1e-6)",
+      "mad_floor": 1e-6,
+      "formula": "z_g = (feature_g - center_g) / scale_g"
+    },
+    "stable_group_rule": {
+      "paired_effect": "within each source, strength, and seed, median(original_feature_g - jittered_feature_g)",
+      "minimum_effect_strictly_above": 0.0,
+      "condition": "select a group only if its paired effect is strictly above zero in every one of the 5 source x 2 strength x 2 seed cells",
+      "selected_group_order": "natural increasing index in the frozen 10-group bank",
+      "selected_groups_at_least": 4,
+      "represented_radial_families_at_least": 3,
+      "failure_action": "stop before using surrogate-gate, negative-control, threshold-calibration, heldout, GenImage, or Chameleon rows"
+    },
+    "strength_effect_direction_gate": {
+      "effect_vector_per_strength": "for each of the 10 frozen groups, equal-source mean of the two seed-specific paired median(original_feature - jittered_feature), divided by the frozen group scale",
+      "cosine": "ordinary cosine between the 10-dimensional effect vectors for strengths 0.25 and 0.5",
+      "minimum": 0.9,
+      "zero_norm_is_failure": true
+    }
+  },
+  "score": {
+    "primary": "S_phase_closure_deficit",
+    "formula": "equal arithmetic mean over selected stable groups of -((feature_g - center_g) / scale_g)",
+    "larger_is_more_phase_closure_deficient": true,
+    "weights": "equal fixed weight 1/G over the G selected groups",
+    "post_fit_group_or_weight_changes_allowed": false,
+    "two_sided_real_deviation_diagnostic": {
+      "name": "D_phase_closure_two_sided",
+      "formula": "equal arithmetic mean over all 10 fixed groups of abs((feature_g - center_g) / scale_g)",
+      "use": "reporting diagnostic only",
+      "participates_in_group_selection": false,
+      "participates_in_any_real_only_gate": false,
+      "participates_in_downstream_promotion": false
+    }
+  },
+  "translation_invariance_gate": {
+    "data": "all unjittered direction-fit images",
+    "operator": "np.roll(luma, shift=(dy,dx), axis=(0,1))",
+    "integer_shifts_yx": [[1, 0], [0, 1], [17, -23], [-37, 19], [64, 64]],
+    "comparison": "all 10 raw frozen group features before normalization or selection",
+    "maximum_absolute_feature_error_strictly_below": 1e-10,
+    "failure_action": "stop before surrogate-gate, negative-control, threshold, heldout, or downstream evaluation"
+  },
+  "surrogate_gate": {
+    "role": "surrogate_gate",
+    "images_per_source": 160,
+    "classification": "blocking positive control, not a null distribution and not a negative control",
+    "primary_strength": 0.5,
+    "sensitivity_strength": 0.25,
+    "seed": 31415,
+    "fit_or_retuning_allowed": false,
+    "positive_class": "phase-jittered member of each original/jittered pair at primary strength 0.5",
+    "auc": {
+      "applies_to_strength": 0.5,
+      "pooling": "all five sources pooled with equal source counts",
+      "minimum": 0.8
+    },
+    "paired_win": {
+      "applies_to_strength": 0.5,
+      "definition": "fraction with S_phase_closure_deficit(jittered at strength 0.5) > S_phase_closure_deficit(original); ties are losses",
+      "minimum_within_every_source": 0.75
+    },
+    "sensitivity_report": {
+      "applies_to_strength": 0.25,
+      "metrics": "report pooled AUROC, each-source AUROC, and each-source paired win rate using the same independent seed",
+      "blocking_threshold": null,
+      "participates_in_selection": false,
+      "participates_in_any_gate": false,
+      "participates_in_promotion": false
+    },
+    "failure_action": "stop before negative-control, threshold, heldout, or downstream evaluation"
+  },
+  "negative_control": {
+    "role": "negative_control",
+    "images_per_source": 80,
+    "name": "circular positive-real Gaussian attenuation",
+    "sigmas_pixels": [1.0, 2.0],
+    "frequency_response": "H_sigma(kx,ky) = exp(-2*pi^2*sigma^2*((kx/256)^2 + (ky/256)^2)) using signed np.fft.fftfreq coordinates",
+    "operation": "X_sigma = H_sigma * X followed by np.fft.ifft2, an imaginary-residual check, and extraction of the real part",
+    "clipping_or_requantization": false,
+    "positive_class_for_auc": "Gaussian-attenuated member of each original/attenuated pair",
+    "calibration_mad": "max(1.4826 * median absolute deviation of original negative-control S_phase_closure_deficit scores pooled with equal source counts, 1e-6)",
+    "pass": {
+      "each_sigma_auc_at_most": 0.6,
+      "each_sigma_median_absolute_paired_score_difference_in_calibration_mad_units_at_most": 0.25
+    },
+    "all_sigmas_and_both_conditions_required": true,
+    "interpretation": "This is the primary invariance/specificity control for a normalized phase-only statistic; passing does not establish a Nyquist or other causal mechanism.",
+    "failure_action": "stop before threshold, heldout, or downstream evaluation"
+  },
+  "threshold": {
+    "role": "threshold_calibration",
+    "images_per_source": 56,
+    "per_source_quantile": 0.95,
+    "empirical_quantile_method": "higher",
+    "fixed_threshold": "maximum of the five source-specific higher empirical 95th quantiles of S_phase_closure_deficit",
+    "positive_comparison": "S_phase_closure_deficit > fixed_threshold",
+    "post_freeze_retuning_allowed": false
+  },
+  "real_only_gate": {
+    "role": "heldout",
+    "images_per_source": 56,
+    "overall_fpr": "source-balanced fraction of heldout scores strictly above the fixed threshold",
+    "leave_one_source_out": "threshold-only source omission: for each source, omit that source's threshold-calibration quantile, take the maximum higher-95th quantile over the other four sources, and evaluate only the omitted source's heldout images",
+    "leave_one_source_out_scope_boundary": "the feature bank, direction selection, and normalizer have seen the omitted source's disjoint direction-fit real images; this is a threshold-transfer audit, not a complete leave-one-source-out training experiment",
+    "pass": {
+      "source_balanced_overall_false_positive_rate_at_most": 0.05,
+      "each_source_false_positive_rate_at_most": 0.1,
+      "each_leave_one_source_out_false_positive_rate_at_most": 0.1
+    },
+    "all_conditions_required": true,
+    "failure_action": "stop and report a failed real-only phase-closure pilot without checking, hashing, or opening any deferred downstream score CSV"
+  },
+  "downstream_evaluation": {
+    "deferred_until": "stable-group, radial-family, fit-strength direction, translation-invariance, independent strength-0.5 phase-jitter positive-control, Gaussian-attenuation, fixed-threshold heldout, and leave-one-source-out real-only gates have all passed",
+    "pre_gate_file_access_allowed": false,
+    "manual_unlock_required_after_pass": true,
+    "default_execution_after_all_real_gates_pass": "persist a complete real-only PASS checkpoint and stop without checking any deferred file; downstream access requires a separate explicit --unlock-downstream invocation",
+    "pre_gate_operations_forbidden": [
+      "existence checks",
+      "metadata or size inspection",
+      "hashing",
+      "opening or parsing",
+      "reading image paths from the deferred files"
+    ],
+    "v1_score_csvs": {
+      "genimage": {
+        "path": "outputs/realonly_nyquist_surrogate/genimage_scores.csv",
+        "required_columns": ["path", "label", "generator", "S_nyquist_surrogate"]
+      },
+      "chameleon_a": {
+        "path": "outputs/realonly_nyquist_surrogate/chameleon_a_scores.csv",
+        "required_columns": ["path", "label", "generator", "S_nyquist_surrogate"]
+      },
+      "chameleon_b": {
+        "path": "outputs/realonly_nyquist_surrogate/chameleon_b_scores.csv",
+        "required_columns": ["path", "label", "generator", "S_nyquist_surrogate"]
+      }
+    },
+    "frozen_pre_gate_identity": "only exact relative paths and required column names are frozen; no downstream content hash is preregistered",
+    "post_gate_identity": "after every real-only gate passes, compute and record SHA256 for each exact deferred CSV before opening or parsing it",
+    "row_join": "one-to-one normalized path match between freshly computed S_phase_closure_deficit and each v1 table; duplicate or unmatched keys invalidate downstream evaluation",
+    "genimage_reporting": "overall AUROC, fixed-threshold rates, per-generator AUROC, six-generator macro AUROC, and minimum-generator AUROC",
+    "chameleon_reporting": "block A, block B, and concatenated historical combined AUROC and fixed-threshold rates",
+    "dda": {
+      "enabled": false,
+      "file_access_allowed": false
+    },
+    "failure_action": "missing columns, unexpected structure, duplicate join keys, hash-recording failure, or row mismatch invalidates only downstream evaluation and cannot change any real-only result"
+  },
+  "promotion_gate": {
+    "evaluated_only_after_downstream_identity_structure_and_join_checks": true,
+    "genimage_six_generator_macro_auroc_at_least": 0.744,
+    "chameleon_historical_combined_auroc_at_least": 0.669,
+    "maximum_allowed_auroc_decline_on_any_other_corresponding_reported_downstream_block_relative_to_v1": 0.02,
+    "v1_redundancy": {
+      "statistic": "absolute Spearman correlation between row-matched S_phase_closure_deficit and S_nyquist_surrogate",
+      "computed_separately_on": ["genimage", "chameleon_combined"],
+      "maximum_over_blocks_strictly_below": 0.85
+    },
+    "all_conditions_required": true,
+    "downstream_results_may_retune_feature_bank_selection_weights_or_threshold": false
+  },
+  "execution_order": [
+    "verify the reused real manifest SHA256 and exact schema; do not create a manifest",
+    "compute the fixed 10-group phase-closure bank on direction-fit originals and nested phase jitters",
+    "pass the translation-invariance, stable-group, radial-family, and fit-strength effect-direction gates",
+    "freeze selected groups, real-only robust normalizers, equal weights, and S_phase_closure_deficit",
+    "pass the disjoint strength-0.5 phase-jitter positive-control AUC and every-source paired-win conditions; report strength 0.25 only as nonblocking sensitivity",
+    "pass both circular positive-real Gaussian-attenuation controls",
+    "freeze the worst-source higher empirical 95th-percentile threshold",
+    "pass heldout overall, every-source, and leave-one-source-out false-positive gates",
+    "only then hash, validate, and open the three exact deferred v1 score CSVs",
+    "report frozen downstream metrics and apply the promotion gate without retuning"
+  ],
+  "claim_boundary": {
+    "allowed": "Development evidence for a preregistered higher-order phase-closure naturalness deficit that is fitted, calibrated, and gated using five specified real-image sources.",
+    "primary_interpretation": "higher-order phase naturalness, not power-spectrum magnitude evidence",
+    "not_allowed": [
+      "calling this a Nyquist causal proof or a causal attribution to an image-generation mechanism",
+      "claiming that a passed positive-real Gaussian attenuation control proves Nyquist specificity",
+      "calling phase jitter a null or negative control rather than a deliberately detectable positive control",
+      "using the strength-0.25 disjoint positive-control sensitivity or the two-sided real-deviation diagnostic for selection, gating, or promotion",
+      "claiming universal real-source robustness",
+      "using GenImage, Chameleon, or DDA images, labels, hashes, metadata, or score contents before every real-only gate passes",
+      "changing the frequency groups, radial families, phase-jitter procedure, selected-group rule, normalizers, score weights, or threshold after inspecting a later role"
+    ]
+  },
+  "runtime": {
+    "deterministic": true,
+    "statistics_dtype": "float64",
+    "fft_dtype": "complex128",
+    "workers": 0,
+    "parallel_image_processing_allowed": false
+  }
+}

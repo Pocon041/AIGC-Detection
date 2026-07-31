@@ -1,0 +1,108 @@
+{
+  "name": "SRN-CPL ECG D0 fresh-real manifest protocol",
+  "short_name": "srn_cpl_ecg_d0_real_manifest",
+  "version": "1.0-frozen",
+  "drafted_at": "2026-07-31",
+  "status": "formal_fresh_real_manifest_generated",
+  "locked_design": true,
+  "scope": {
+    "allowed": "Build content-disjoint real-only model, gate, score-fit, calibration, and holdout roles for the formal SRN-CPL conditional entropy coding-gap D0 experiment.",
+    "forbidden": [
+      "reading non-real image metadata or pixels",
+      "reading any target-evaluation image, feature, score, or label",
+      "using target results to change source quotas, role sizes, seed, identity radius, or ordering",
+      "reusing any historical LPICS crosswalk image or its near duplicate",
+      "replacing the fixed external real holdout with target-domain calibration"
+    ]
+  },
+  "parents": {
+    "candidate_real_manifest": {
+      "path": "outputs/realonly_expanded_predictor/real_manifest.csv",
+      "sha256": "3549316972cd5120a5b937596903f753b601821b073177af40d34b9b2f85b123",
+      "rows": 4100,
+      "columns_loaded": [
+        "path",
+        "source",
+        "content_sha256",
+        "phash64",
+        "label"
+      ]
+    },
+    "historical_exclusion_crosswalk": {
+      "path": "outputs/realonly_lpics_p0/real_crosswalk.csv",
+      "sha256": "64a076aecd148d5b0f3fb1d1d62b1ed493ceff69430079716495d34c4c48f6de",
+      "rows": 720,
+      "columns_loaded": [
+        "path",
+        "source",
+        "content_sha256",
+        "phash64",
+        "label"
+      ]
+    }
+  },
+  "identity_exclusion": {
+    "path": "case-insensitive ntpath.normpath after slash canonicalization",
+    "content_sha256": "exact lowercase hexadecimal identity",
+    "phash64": "exclude when Hamming distance is less than or equal to 8",
+    "combination": "union: any one identity match excludes the candidate",
+    "selected_role_guard": "newly selected rows must also be mutually distinct by normalized path and SHA-256 and have pairwise pHash Hamming distance greater than 8"
+  },
+  "selection": {
+    "seed": 2026073107,
+    "internal_sources_in_frozen_order": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "ordering": "independent SHA-256(seed|source|normalized_path|content_sha256) ordering within each source",
+    "roles_in_frozen_order_per_internal_source": {
+      "model_train": 64,
+      "conditional_gate": 32,
+      "score_fit": 64,
+      "threshold_calibration": 64,
+      "internal_heldout": 64
+    },
+    "internal_rows_per_source": 288,
+    "internal_rows_total": 1440,
+    "external_real_heldout": {
+      "source": "div2k_valid_hr",
+      "role": "external_real_heldout",
+      "rows": 100,
+      "selection": "retain all 100 frozen parent rows in parent order; abort if any historical or mutual identity exclusion fires"
+    },
+    "total_rows": 1540
+  },
+  "required_preflight": {
+    "all_labels_real": true,
+    "parent_hashes_match": true,
+    "source_role_counts_exact": true,
+    "unique_normalized_paths": 1540,
+    "unique_content_sha256": 1540,
+    "minimum_selected_pairwise_phash_hamming_strictly_above": 8,
+    "minimum_selected_to_historical_phash_hamming_strictly_above": 8,
+    "historical_normalized_path_overlap": 0,
+    "historical_content_sha256_overlap": 0,
+    "image_decode_count": 0,
+    "image_root_enumeration_count": 0,
+    "non_real_metadata_read_count": 0,
+    "external_target_metadata_read_count": 0
+  },
+  "outputs": {
+    "manifest": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+    "audit": "outputs/realonly_srn_cpl_ecg_d0/manifest_audit.json",
+    "one_shot": true,
+    "overwrite": false,
+    "manifest_sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf",
+    "manifest_semantic_sha256": "f5131b8552a4be321e4e61cf26636806251178c17de7ced4b7e4c54b8a6a3269",
+    "audit_sha256": "eaed1714b0d133a767ece8121c5b82e6be5324638c3472eaf295d10e8745b4e0"
+  },
+  "implementation": {
+    "builder": "prepare_srn_cpl_ecg_d0_manifest.py",
+    "builder_sha256": "a448bf2b13fa7f2cfd52ae5f19d0a5364d5a85936fb3caa6405a2fd11fab2fcb",
+    "tests": "tests/test_prepare_srn_cpl_ecg_d0_manifest.py",
+    "hashes_pending_reason": null
+  }
+}

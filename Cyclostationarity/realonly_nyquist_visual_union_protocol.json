@@ -1,0 +1,92 @@
+{
+  "name": "Real-only Nyquist-surrogate and visual-local union",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261471,
+  "objective": "Combine the real-image Nyquist-loss surrogate direction, which is strongest on GenImage, with the expanded-real visual local-prototype anomaly, which is strongest on Chameleon, using only common real calibration and a fixed smooth maximum.",
+  "parents": [
+    {"path": "run_realonly_nyquist_visual_union.py", "sha256": "28557601aad652c0fb22c3ba7d52b6ce0a5a5a5d49f89ad0f02c8142307cf4fb"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "realonly_nyquist_surrogate_protocol.json", "sha256": "a4526f1c853df7f77e5d24e5fa2ffc905a960f1168ba305ba56e6caa0cdc18b3"},
+    {"path": "outputs/realonly_nyquist_surrogate/real_only_metrics.json", "sha256": "7150661de256b35fb2332950c2dfcfa5fdb2efa024f1c0a1834b2645b2886c45"},
+    {"path": "outputs/realonly_nyquist_surrogate/real_calibration_scores.csv", "sha256": "2e6be659a0086a01c6268ecde17c59b165583d10546ccb89c621c5f51ca9b1f7"},
+    {"path": "outputs/realonly_nyquist_surrogate/real_heldout_scores.csv", "sha256": "239d91d5e4f11d2aa09a3f3a4b7120cbf995802a29e4d0e36396867929abd756"},
+    {"path": "realonly_visual_oc_expanded_protocol.json", "sha256": "3bc6680569455dc7eb7e9ef76701b964f989ab9fff7d8bb42840891c72639e94"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_only_metrics.json", "sha256": "e3c41ad77456cc6a63ced7666cee32f40e470de945a28093a290b12c8b6eb220"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_branch_fit_scores.csv", "sha256": "b5251a5c075b760c2800bad43c35504ba88edec791b72bdaf59c1d774a0ed875"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_calibration_scores.csv", "sha256": "6526839b6f0bf07e5208f11fce956cc0663413a13690127cbf2c7bb0feb1e687"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/real_heldout_scores.csv", "sha256": "4d769f41ddc8f31e8ea2b0259bd9f9efef01eb3b31be26f07994317a3ad8a755"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/realonly_nyquist_surrogate/genimage_scores.csv", "sha256": "89918594a1c2f972f1dbee800e8fe9fd508435884c67c34080e8172044cbf35a"},
+    {"path": "outputs/realonly_nyquist_surrogate/chameleon_a_scores.csv", "sha256": "3aa68e502d3efcf65d98972d6620f31910d4d582832aeb7de6e1b66c1f4574fa"},
+    {"path": "outputs/realonly_nyquist_surrogate/chameleon_b_scores.csv", "sha256": "ba3366dcd0d3f29cabc11de678b87a00630f33cb6ebff3bbe1eb854e9e0d8e7b"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/genimage_scores.csv", "sha256": "0e7b057078610fa5b2d535f7b9e86f8a268680814a4966885ab70df0d15842d5"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/chameleon_a_scores.csv", "sha256": "6ef6a20e88b43a579102ae0c152e75eb7eb48d43ff115ba8e64ab1523930d5d8"},
+    {"path": "outputs/realonly_visual_oc_expanded_run/chameleon_b_scores.csv", "sha256": "d18a6b9e9d2ac97ac5a58479b7a5d4fbb591481bb1d7d83c437115bf3d7788e7"}
+  ],
+  "real_scores": {
+    "branch_fit": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/real_branch_fit_scores.csv",
+      "nyquist": "outputs/realonly_nyquist_surrogate/real_calibration_scores.csv"
+    },
+    "calibration": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/real_calibration_scores.csv",
+      "nyquist": "outputs/realonly_nyquist_surrogate/real_calibration_scores.csv"
+    },
+    "heldout": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/real_heldout_scores.csv",
+      "nyquist": "outputs/realonly_nyquist_surrogate/real_heldout_scores.csv"
+    }
+  },
+  "evaluation_scores": {
+    "genimage": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/genimage_scores.csv",
+      "nyquist": "outputs/realonly_nyquist_surrogate/genimage_scores.csv"
+    },
+    "chameleon_a": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/chameleon_a_scores.csv",
+      "nyquist": "outputs/realonly_nyquist_surrogate/chameleon_a_scores.csv"
+    },
+    "chameleon_b": {
+      "visual": "outputs/realonly_visual_oc_expanded_run/chameleon_b_scores.csv",
+      "nyquist": "outputs/realonly_nyquist_surrogate/chameleon_b_scores.csv"
+    }
+  },
+  "mechanisms": {
+    "nyquist": "paired real-image downsample-upsample surrogate direction in frozen conditional-spectrum residual features",
+    "visual": "frozen ResNet50 layer-2 local prototype q95 distance fitted on expanded real support",
+    "calibration": "both scalar branches are robust-standardized on the same 128-per-source branch-fit split",
+    "fake_labels_used_for_fusion": 0,
+    "learned_fusion_parameters": 0
+  },
+  "score": {
+    "primary": "S_nv_union",
+    "definition": "fixed beta-1 smooth maximum of equally calibrated Nyquist-surrogate and visual-local evidence",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile on disjoint expanded-real calibration",
+    "weight_search": false,
+    "temperature_search": false
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before hashing or reading any deferred fake/test score file"
+  },
+  "evaluation": {
+    "genimage": "fixed six-generator block",
+    "chameleon": "two historical disjoint blocks with no target calibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "exploratory fixed union of two AIGC-label-free fitted mechanisms",
+    "not_allowed": [
+      "claiming complementarity was hypothesized before observing both individual branches",
+      "calling the ImageNet-supervised visual backbone label-free",
+      "using Chameleon real images for fitting or calibration",
+      "claiming untouched target-source confirmation"
+    ]
+  }
+}

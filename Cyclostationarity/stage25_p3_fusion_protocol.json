@@ -1,0 +1,163 @@
+{
+  "name": "Strict stage-25 visual + P3 fusion development",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261351,
+  "objective": "Test whether the Chameleon-free stage-25 visual classifier and P3 improve generator robustness when fused using only GenImage training labels and non-target real calibration.",
+  "parents": [
+    {
+      "path": "run_stage25_p3_fusion.py",
+      "sha256": "71161c5dd2f94d5a4afbf017bf2ddbb8ed8351e04554870b646b3d9dcc77ae35"
+    },
+    {
+      "path": "run_r1_p3_fusion.py",
+      "sha256": "f83ba4605e0d0bf577f4c8de5aa9d33b41b812ef38091b57d7f2f08d37bb9985"
+    },
+    {
+      "path": "outputs/strict_zs_full_v1/stage_25.pt",
+      "sha256": "2861243be6e68308601f92657e85f8a7c6ea109ed30e24c28461357ee6b22ab4"
+    },
+    {
+      "path": "outputs/strict_zs_full_v1/training_metrics.json",
+      "sha256": "99be47bcea1ff00e406a4da11a4a1b13256783f9e0460c024c12550e06596923"
+    },
+    {
+      "path": "outputs/strict_zs_full_v1/stage_25_genimage.csv",
+      "sha256": "550c170ab611be41025580f54ddeab88d306e3354a8221d63ea29012864a55ce"
+    },
+    {
+      "path": "outputs/strict_zs_full_v1/stage_25_real_calibration.csv",
+      "sha256": "88fe63bba00ab8bb7a3ed8f6b266796134fcc3b710f47b52569601dae547378e"
+    },
+    {
+      "path": "outputs/strict_zs_full_v1/chameleon_stage25_audit/scores.csv",
+      "sha256": "5c0e70cce47b2a0d434c92b9195c22ad95537d9c9814693ce8d316020383ec07"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/registered_real_scores.csv",
+      "sha256": "4b7ee28ed13ec5aba50012bbe37d202311933cdffed0943a762c4ac0b2f744e2"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/p3_confirmation_scores.csv",
+      "sha256": "edc3954e43a5c89092c8d379875233f1baf1aa5f6e2993590fa37439908174ee"
+    },
+    {
+      "path": "outputs/codec_robust_multisource/p5_holdout_scores.csv",
+      "sha256": "1b41a00cb2afe724ba2a17dafdb755d808fa846b441f6cc5438bd22cf12d0b75"
+    },
+    {
+      "path": "outputs/cise_p3_dev/projection.npz",
+      "sha256": "c7085a911fb36397cd82eb7809068a26e9b70ab3722e13cb3d0da106babce799"
+    },
+    {
+      "path": "outputs/cise_p3_dev/genimage_train_features.csv",
+      "sha256": "6689f7502f1516fc4e0488c15c73631573f2b622799b54844fd5ceb42232c412"
+    },
+    {
+      "path": "outputs/cise_p3_dev/genimage_development_scores.csv",
+      "sha256": "c8c0acf0c80c8bcd2e38c6d0ad66ee03e1acd6352eed322c3b5dfd77830ee47a"
+    },
+    {
+      "path": "outputs/cise_p3_confirmation/scores.csv",
+      "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"
+    },
+    {
+      "path": "outputs/cise_p3_on_p5_holdout/scores.csv",
+      "sha256": "27f84c8a9727a93127deeb385019ee577aa51ba159e0f2c63f13faaf347882dc"
+    },
+    {
+      "path": "outputs/cise_p1/model.npz",
+      "sha256": "b3fe4110152193a5ba21cdafff693f4e371883a33eb315292e05c8580d295b72"
+    },
+    {
+      "path": "outputs/cise_p0/genimage_train_features.csv",
+      "sha256": "9e2f655d661ac567280fcd321387041d32a99f88c85d4411be7047b1b48fe66e"
+    }
+  ],
+  "data": {
+    "visual_checkpoint": "outputs/strict_zs_full_v1/stage_25.pt",
+    "visual_training_metrics": "outputs/strict_zs_full_v1/training_metrics.json",
+    "visual_real_calibration": "outputs/strict_zs_full_v1/stage_25_real_calibration.csv",
+    "registered_p3_real_scores": "outputs/codec_robust_multisource/registered_real_scores.csv",
+    "p3_projection": "outputs/cise_p3_dev/projection.npz",
+    "p3_train_features": "outputs/cise_p3_dev/genimage_train_features.csv",
+    "p1_model": "outputs/cise_p1/model.npz",
+    "p1_train_scores": "outputs/cise_p0/genimage_train_features.csv",
+    "visual_genimage_development": "outputs/strict_zs_full_v1/stage_25_genimage.csv",
+    "p3_genimage_development": "outputs/cise_p3_dev/genimage_development_scores.csv",
+    "visual_p3_chameleon_old": "outputs/strict_zs_full_v1/chameleon_stage25_audit/scores.csv",
+    "p3_block_paths": "outputs/codec_robust_multisource/p3_confirmation_scores.csv",
+    "p3_block_scores": "outputs/cise_p3_confirmation/scores.csv",
+    "p5_block_paths": "outputs/codec_robust_multisource/p5_holdout_scores.csv",
+    "p5_block_scores": "outputs/cise_p3_on_p5_holdout/scores.csv"
+  },
+  "real_calibration": {
+    "sources": [
+      "coco_train",
+      "lsun"
+    ],
+    "standardization": "pooled equal-count threshold-calibration real median and 1.4826 MAD, clipped to [-8,8]",
+    "threshold": "maximum source-specific 95th higher empirical quantile",
+    "excluded": [
+      "ImageNet because registered paths can overlap the stage-25 GenImage training universe",
+      "all Chameleon images"
+    ],
+    "gate": {
+      "overall_fpr_at_most": 0.05,
+      "each_source_fpr_at_most": 0.1
+    }
+  },
+  "selection": {
+    "fit_data": "frozen GenImage training block only",
+    "validation": "leave one fake generator out; hash-split the 128 P3 GenImage train-real images into 64 fusion-fit and 64 fusion-validation images",
+    "primary": "maximize minimum held-out-generator AUROC",
+    "secondary": "maximize macro held-out-generator AUROC, then prefer lower complexity",
+    "chameleon_labels_used": 0,
+    "candidates": {
+      "linear_alphas": [
+        0.05,
+        0.1,
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5
+      ],
+      "soft_or_taus": [
+        0.25,
+        0.5,
+        1.0,
+        2.0
+      ],
+      "include_max": true,
+      "positive_logistic_l2": [
+        0.001,
+        0.01,
+        0.1,
+        1.0
+      ]
+    },
+    "approval": {
+      "minimum_generator_auc_gain_over_r1": 0.005,
+      "maximum_macro_auc_drop_from_r1": 0.005
+    }
+  },
+  "evaluation": {
+    "genimage": "fixed P3 development subset: 128 real and 128 fake per generator",
+    "chameleon": "three same-image retrospective blocks, excluded from every fit and threshold operation",
+    "bootstrap_replicates": 2000
+  },
+  "claim_boundary": {
+    "allowed": "exploratory evidence about a target-data-zero-shot stage-25 visual plus P3 hybrid",
+    "not_allowed": [
+      "calling the fusion Real-Only",
+      "calling it a pure one-class OOD detector",
+      "claiming pristine Chameleon confirmation after prior target results influenced the research direction",
+      "using Chameleon real or fake scores to change fusion or threshold"
+    ]
+  }
+}

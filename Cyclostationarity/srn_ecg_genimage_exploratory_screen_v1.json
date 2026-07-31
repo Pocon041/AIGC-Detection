@@ -1,0 +1,72 @@
+{
+  "name": "Exploratory SRN entropy-centered cross-scale GenImage screen",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "exploratory_non_unlocking",
+  "objective": "Compare four predeclared, low-dimensional entropy-centered cross-scale scores using a frozen real-only conditional density and fresh-real-only score fitting.",
+  "claim_boundary": {
+    "allowed": "User-requested exploratory AUROC screen that informs whether the cross-scale coding-gap statistic merits a new N2 operator.",
+    "forbidden": [
+      "calling the failed N1 or N1b operator established",
+      "calling this a formal D0 evaluation",
+      "using fake labels to flip score signs, fit centers, scales, covariance, coordinates, or weights",
+      "selecting one of these four scores as a confirmed detector from this same screen",
+      "accessing Chameleon or DDA-COCO"
+    ]
+  },
+  "parents": {
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f"
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "n1b_metrics": {
+      "path": "outputs/realonly_srn_cpl_n1b_calibration/metrics.json",
+      "sha256": "e9e64860d1c7ae08f6ac6b45786a827ea5727f0fe27992307fdf6c749809cab7"
+    },
+    "fresh_real_manifest": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+      "sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf"
+    },
+    "genimage_metadata": {
+      "path": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv",
+      "sha256": "5ea8aed4925c52bc550289adffe1aea4dc5e8edfede1c9f038beccb01a2088ce",
+      "loaded_columns": ["path", "label", "generator"]
+    }
+  },
+  "data": {
+    "score_fit_role": "score_fit",
+    "score_fit_sources": ["imagenet", "coco_train", "lsun", "flickr2k_hr", "div2k_train_hr"],
+    "score_fit_images_per_source": 64,
+    "score_fit_images_total": 320,
+    "genimage_rows": 896,
+    "genimage_real": 128,
+    "genimage_fake_per_generator": 128,
+    "generators": ["vqdm", "sdv5", "wukong", "adm", "glide", "midjourney"]
+  },
+  "scoring": {
+    "student_t_df": 5.0,
+    "stride": 2,
+    "batch_size": 4096,
+    "level_statistic": "equal-target mean of Student-t NLL minus its analytic conditional entropy",
+    "ECG12": "absolute real-robust-z of D1-D2",
+    "ECG1C": "absolute real-robust-z of D1-(D2+D3)/2",
+    "ECG2D": "global fresh-real robust Ledoit-Wolf distance on (D1-D2,D2-D3)",
+    "ECG2D_envelope": "minimum of five source-specific fresh-real robust Ledoit-Wolf distances",
+    "score_direction": "higher is more anomalous for all scores, fixed before target access",
+    "fake_label_use": "AUROC computation only"
+  },
+  "implementation": {
+    "runner": "run_exploratory_srn_ecg_genimage_screen.py",
+    "runner_sha256": "24250b74c7a3b0c5190ee40092c01ef2c5af2ec0aa74b2b384040844c2294449"
+  },
+  "outputs": {
+    "directory": "outputs/exploratory_srn_ecg_genimage_screen",
+    "one_shot": true,
+    "overwrite": false
+  }
+}

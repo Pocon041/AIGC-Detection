@@ -1,0 +1,53 @@
+{
+  "name": "Independent within-GenImage confirmation of the low-D1 entropy gap",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "exploratory_independent_confirmation",
+  "objective": "Confirm on path-disjoint images whether the post-screen low-D1 direction transfers consistently across the same six generator families.",
+  "claim_boundary": {
+    "allowed": "Independent-image confirmation within the same benchmark directories.",
+    "forbidden": [
+      "calling this an independent dataset or strict external zero-shot test",
+      "using these results to retroactively validate N1b",
+      "changing the already frozen low-D1 sign",
+      "accessing Chameleon or DDA-COCO"
+    ]
+  },
+  "parents": {
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f"
+    },
+    "first_screen_metrics": {
+      "path": "outputs/exploratory_srn_ecg_genimage_screen/metrics.json",
+      "sha256": "ed37225a102666c840928ab9efa52a9fc1b056b998e17b0b88ba9cf4f40c363f"
+    },
+    "screen_metadata": {
+      "path": "outputs/realonly_nyquist_surrogate_v2/genimage_scores.csv",
+      "sha256": "5ea8aed4925c52bc550289adffe1aea4dc5e8edfede1c9f038beccb01a2088ce"
+    }
+  },
+  "selection": {
+    "seed": "srn-ecg-independent-holdout-v1-20260731",
+    "images_per_group": 128,
+    "real_group": "unused BigGAN validation nature images",
+    "fake_groups": ["vqdm", "sdv5", "wukong", "adm", "glide", "midjourney"],
+    "exclusion": "case-normalized path must not occur in the prior 896-row screen",
+    "eligibility": "Pillow-readable image whose EXIF-transposed width and height are both at least 256; ineligible files are excluded before deterministic ordering",
+    "ordering": "SHA256(seed NUL group NUL normalized-path), then normalized-path"
+  },
+  "scoring": {
+    "primary": "low_D1=-D1",
+    "diagnostics": ["low_D2", "low_D3", "low_G12", "low_G1C", "low_G23"],
+    "direction_frozen_from_prior_screen": true,
+    "student_t_df": 5.0,
+    "stride": 2,
+    "batch_size": 4096,
+    "fake_label_use": "AUROC only"
+  },
+  "implementation": {
+    "runner": "run_exploratory_srn_ecg_independent_holdout.py",
+    "runner_sha256": "e068fb744443f10c59a7c7afbc9119e34a54e38ffcff4d2867cbc79ad0e15a17"
+  }
+}

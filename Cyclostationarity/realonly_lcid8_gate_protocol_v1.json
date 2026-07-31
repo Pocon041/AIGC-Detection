@@ -1,0 +1,248 @@
+{
+  "name": "LCID8 frozen conditional-mean concentration real-only gate",
+  "short_name": "realonly_lcid8_gate",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "formal_real_only_gate_non_unlocking",
+  "objective": "Establish whether a frozen real-trained conditional mean produces a calibrated, nuisance-stable, scale-free local innovation concentration detector before any new fake or Chameleon access.",
+  "claim_boundary": {
+    "allowed": "A fresh-real validation of a frozen mean-only local concentration operator and its fixed real-only threshold.",
+    "forbidden": [
+      "claiming that the failed N1 conditional density or its sigma output is established",
+      "calling, reading, or using the N1 scale network or any predicted sigma",
+      "fitting or selecting the checkpoint, operator, score direction, normalizer, threshold, or gate from fake data",
+      "decoding or using the fresh-manifest model_train role",
+      "accessing any GenImage fake, Chameleon, or DDA-COCO image, feature, score, or label",
+      "treating a real-only PASS as automatic permission to access fake data",
+      "changing stride, window size, direction, nuisance transform, threshold tie rule, or gate after running"
+    ],
+    "idea_lineage": "LCID8 was proposed after earlier fake-informed exploratory work, so it is not a pristine discovery claim. In this protocol the checkpoint is already frozen and real-trained; the mean gate, analytic direction (higher concentration is anomalous), score fit, calibration, threshold, and every pass/fail decision use only registered real images and no fake-derived value.",
+    "pass_boundary": "A PASS only permits drafting a separate hash-frozen protocol for a previously untouched fake cohort; it does not itself unlock or access that cohort."
+  },
+  "parents": {
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f",
+      "used_keys": ["model_n.mean_network", "model_f.mean_network", "standardizer"],
+      "forbidden_keys": ["model_n.scale_network", "model_f.scale_network"]
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "n1_metrics": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/metrics.json",
+      "sha256": "c737a92fdef09929d882fb22bb1430ab069838a002b72c1e1f382833edf60584",
+      "required_result": "CONDITIONAL_RANGE_NULL_OPERATOR_NOT_ESTABLISHED",
+      "required_only_failed_check": "upper_scale",
+      "interpretation": "N1 density remains failed; its strong mean-MSE and shuffle evidence motivates an independent fresh-real mean-only gate, not retroactive density approval."
+    },
+    "fresh_real_manifest": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/fresh_real_manifest.csv",
+      "sha256": "5029b10a7dd8205a815d6983eb829926718404cc94507386cd5910c0014970cf",
+      "rows": 1540,
+      "required_label": "real"
+    },
+    "fresh_real_manifest_audit": {
+      "path": "outputs/realonly_srn_cpl_ecg_d0/manifest_audit.json",
+      "sha256": "eaed1714b0d133a767ece8121c5b82e6be5324638c3472eaf295d10e8745b4e0",
+      "required_status": "formal_fresh_real_manifest_preflight_passed"
+    }
+  },
+  "data": {
+    "internal_sources": ["imagenet", "coco_train", "lsun", "flickr2k_hr", "div2k_train_hr"],
+    "roles": {
+      "conditional_gate": {"images_per_source": 32, "total": 160},
+      "score_fit": {"images_per_source": 64, "total": 320},
+      "threshold_calibration": {"images_per_source": 64, "total": 320},
+      "internal_heldout": {"images_per_source": 64, "total": 320},
+      "external_real_heldout": {"source": "div2k_valid_hr", "total": 100}
+    },
+    "accessible_unique_real_images": 1220,
+    "model_train": "zero decodes and zero use; it trained neither this frozen checkpoint nor any LCID8 parameter",
+    "role_disjointness": "path, content SHA256, and pHash exclusion are inherited from the frozen fresh-real manifest"
+  },
+  "operator": {
+    "decode": "Pillow ImageOps.exif_transpose, RGB, native deterministic 256x256 center crop, no resize",
+    "luma": "Y=0.299R+0.587G+0.114B after RGB/255",
+    "level": 1,
+    "stride": 1,
+    "residual_shape": [4, 128, 128, 3],
+    "origin_order": [[0, 0], [0, 1], [1, 0], [1, 1]],
+    "target_order": "three Haar null targets in checkpoint order; expanded target is interleaved fastest",
+    "mean_residual": "e=standardized null target minus frozen conditional mean mu_F; no division by sigma and no second residual standardization",
+    "scale_output_use": "forbidden",
+    "mean_call": "build_masked_inputs then direct mean_network call; model.forward and scale_network are not called",
+    "patch_size": 8,
+    "patch_lattice": "all circular forward 8x8 windows separately for each origin and target",
+    "physical_support": "8 level-1 coarse cells span approximately 16x16 input pixels. The earlier stride-2 aggregation idea would span approximately 32 pixels but was rejected before protocol freeze because it is not closed under one-pixel translations. The frozen scale is 8x8 dense level-1 residual cells.",
+    "window": {
+      "maximum": "M=max(abs(e)) over exactly 64 values",
+      "nonfinite": "any nonfinite residual/window is an immediate protocol failure; allowed fraction is zero",
+      "invalid": "only exact M==0.0 is invalid; set c=0 and retain it in the fixed denominator",
+      "valid": "r=abs(e)/M; p=r^2/sum(r^2); c=(log(64)+sum over p>0 of p log p)/log(64)",
+      "dtype": "float64 from residual restoration through window and image aggregation",
+      "range": "analytic [0,1]; values outside by more than 1e-12 are a hard failure; only sub-tolerance roundoff may be clipped"
+    },
+    "image_score": "S is the equal mean of c over 4 origins, 3 targets, and 128x128 circular window origins; denominator is always 196608",
+    "direction": "larger S is more anomalous; frozen analytically before any gate image is scored"
+  },
+  "analytic_mechanism_audit": {
+    "execution": "mandatory deterministic numeric preflight before any image access, also bound to unit tests",
+    "amplitudes": [0.25, 0.5, 2.0],
+    "amplitude_invariance": "c(ae)=c(e) for every listed nonzero a, maximum error <=1e-12",
+    "sign_invariance": "c(-e)=c(e), error <=1e-12",
+    "permutation_invariance": "a fixed permutation of the 64 values leaves c unchanged, error <=1e-12",
+    "gamma": "p_gamma=p^gamma/sum(p^gamma), gamma in [0.5,1,2]; require c_0.5 <= c_1 <= c_2 with tolerance 1e-12",
+    "failure": "hard protocol failure before registered image decoding"
+  },
+  "conditional_mean_gate": {
+    "role": "conditional_gate",
+    "images": 160,
+    "F_vs_N": "per-image equal mean of (target-mu_N)^2-(target-mu_F)^2 over all origin/location/target entries",
+    "shuffle": "one deterministic within-image permutation of complete 25D standardized range-context rows; null, target, level, and target index stay fixed; score is MSE(F shuffled range)-MSE(F native range)",
+    "shuffle_seed": 2026073114,
+    "bootstrap": {
+      "unit": "image",
+      "stratification": "independently resample 32 images with replacement inside each source, then equal mean of five source means",
+      "replicates": 2000,
+      "seed": 2026073115,
+      "interval": "central percentile 95%, linear 0.025 and 0.975 quantiles"
+    },
+    "pass": [
+      "F-vs-N macro lower 95% CI strictly above zero",
+      "shuffle-vs-F macro lower 95% CI strictly above zero",
+      "F-vs-N point mean strictly above zero in every source",
+      "shuffle-vs-F point mean strictly above zero in every source"
+    ],
+    "failure_action": "write CONDITIONAL_MEAN_OPERATOR_NOT_ESTABLISHED and stop before score_fit, calibration, or holdout decoding"
+  },
+  "score_normalization": {
+    "fit_role": "score_fit only",
+    "images": 320,
+    "center": "pooled source-balanced median of S",
+    "raw_scale": "1.482602218505602 times pooled median absolute deviation",
+    "mad_scale_floor": 1e-6,
+    "mandatory_nondegeneracy": "raw scale must be strictly greater than 1e-6; floor is numerical protection, not permission to pass a degenerate score",
+    "z": "(S-center)/max(raw_scale,1e-6)",
+    "source_specific": false
+  },
+  "threshold": {
+    "fit_role": "threshold_calibration only",
+    "images": 320,
+    "alpha": 0.05,
+    "method": "finite-sample upper split-conformal order statistic",
+    "rank": "ceil((320+1)*(1-0.05))=305, one-based ascending z order",
+    "interpolation": "none",
+    "anomaly_decision": "z > threshold",
+    "ties": "z equal to threshold is non-anomalous; no random tie breaking",
+    "reuse": "the identical native normalizer and threshold are used for internal, external, Q75, and detail-half views"
+  },
+  "real_gate": {
+    "fpr_upper95": "exact one-sided 95% Clopper-Pearson upper confidence bound beta_ppf(0.95,k+1,n-k); equals 1 when k=n",
+    "limits": {
+      "heldout_pooled_fpr": 0.075,
+      "heldout_pooled_upper95": 0.10,
+      "heldout_macro_source_fpr": 0.075,
+      "heldout_worst_source_fpr": 0.125,
+      "external_fpr": 0.10,
+      "nuisance_fpr": 0.10,
+      "paired_median_z_shift_abs": 0.25,
+      "translation_max_score_error": 1e-6,
+      "invalid_total_strictly_below": 0.01,
+      "invalid_each_source_strictly_below": 0.05
+    },
+    "internal": "native internal_heldout: pooled FPR <=7.5%, exact one-sided upper95 <=10%, equal-source macro <=7.5%, worst-source point <=12.5%",
+    "external": "fixed internal threshold on all 100 DIV2K-valid external real images; empirical FPR <=10%; no external recalibration",
+    "invalid": "combine all actually evaluated role/view windows and also repeat the same strict total/source limits separately for every role x view cell; invalid c=0 remains in every denominator",
+    "nonfinite": "zero tolerance; immediate failure rather than invalid accounting"
+  },
+  "nuisance_gate": {
+    "population": "all 320 internal_heldout images for Q75 and detail-half",
+    "q75": "EXIF-transposed RGB native 256 center crop; JPEG quality=75, subsampling=2 (4:2:0), optimize=false, progressive=false; decode RGB then luma; no resize",
+    "detail_half": "on native float luma and fixed origin (0,0), apply orthonormal 2x2 Haar per nonoverlapping block, preserve range, multiply all three details by 0.5, invert to luma pixels without quantization/rescale/clipping; equivalently x'=0.5x+0.5 block_mean. This is a fixed-grid luma detail attenuation stress, not an all-origin pure-null intervention.",
+    "q75_and_detail_pass": "each fixed-threshold pooled FPR <=10%; each pooled median of paired z_view-z_native has absolute value <=0.25",
+    "translations": [[1, 0], [0, 1], [1, 1]],
+    "translation_definition": "np.roll of native cropped luma on spatial axes; maximum absolute raw-S difference from native <=1e-6",
+    "translation_selection": {
+      "role": "internal_heldout",
+      "images_per_source": 8,
+      "total": 40,
+      "seed": "lcid8-translation-audit-v1-20260731",
+      "ordering": "SHA256(seed NUL source NUL content_sha256), then content_sha256",
+      "selection_digest_sha256": "799c311eb17d363089a1033df9c170accfe2d7ba7dae538271e77a095fd3fffd"
+    },
+    "translation_scope": "algebraic closure audit on a fixed 40-real subset; it does not estimate a population nuisance FPR"
+  },
+  "decision": {
+    "conjunction": "every analytic, conditional-mean, MAD, threshold, FPR, nuisance, translation, invalid, finite, and no-sigma check must pass",
+    "success_label": "LCID8_REAL_ONLY_GATE_PASSED_SEPARATE_FAKE_PROTOCOL_REQUIRED",
+    "failure_labels": ["CONDITIONAL_MEAN_OPERATOR_NOT_ESTABLISHED", "LCID8_REAL_ONLY_GATE_FAILED"],
+    "failure_action": "do not unlock or access fake data",
+    "success_action": "only draft a new frozen evaluation protocol; do not access fake or Chameleon in this run"
+  },
+  "runtime": {
+    "measured_device": "NVIDIA GeForce RTX 4060 Laptop GPU, 7.996 GiB",
+    "measured_dense_native_score_seconds_after_warmup": 0.4603525,
+    "measured_dense_native_score_peak_allocated_mib": 159.4785,
+    "estimated_complete_gate_minutes": "16-20, excluding unusual disk latency",
+    "resume": "explicit --resume only; requires an interrupted lock with identical protocol and checkpoint hashes, no final protected output, verified registered image content, and per-image cache identity plus record digest",
+    "cache": "atomic per-image JSON under output/cache, bound to stage, protocol SHA256, checkpoint SHA256, source, path, and content SHA256; stage artifacts must be byte-identical when reconstructed"
+  },
+  "run_policy": {
+    "formal_gate_run_in_current_implementation_turn": false,
+    "one_shot_final_decision": true,
+    "training_forbidden": true,
+    "overwrite_forbidden": true,
+    "exclusive_lock": "outputs/realonly_lcid8_gate/.run.lock",
+    "protected_outputs": ["metrics.json", "access_audit.json", "report.md"],
+    "resume_requires_flag": true,
+    "interrupted_run": "retain lock and caches for audit; never silently delete a cache, lock, or partial artifact"
+  },
+  "outputs": {
+    "directory": "outputs/realonly_lcid8_gate",
+    "files": [
+      "conditional_gate.csv",
+      "score_fit.csv",
+      "normalizer.json",
+      "threshold_calibration.csv",
+      "threshold.json",
+      "internal_heldout.csv",
+      "external_heldout.csv",
+      "metrics.json",
+      "access_audit.json",
+      "report.md"
+    ]
+  },
+  "implementation": {
+    "runner": "run_realonly_lcid8_gate.py",
+    "runner_sha256": "TO_BE_FROZEN",
+    "core": "cyclo_pilot/lcid8.py",
+    "core_sha256": "TO_BE_FROZEN",
+    "dependencies": {
+      "neural_core": {
+        "path": "cyclo_pilot/srn_cpl_neural.py",
+        "sha256": "3aa778aac14eec4eb83904973b1c88580ef65075d0c2f6594af190574a8a97d6"
+      },
+      "range_null": {
+        "path": "cyclo_pilot/srn_range_null.py",
+        "sha256": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+      },
+      "haar_core": {
+        "path": "cyclo_pilot/lpics.py",
+        "sha256": "686a39d3a0c675b6964ef804a885c2f6b10015c28abf841e49d11834753fda2c"
+      }
+    },
+    "tests": "test_run_realonly_lcid8_gate.py",
+    "tests_sha256": "TO_BE_FROZEN"
+  },
+  "access_audit": {
+    "model_train_decodes": 0,
+    "fake_images": 0,
+    "genimage_target_images": 0,
+    "chameleon_images": 0,
+    "dda_coco_images": 0,
+    "scale_network_calls": 0
+  }
+}

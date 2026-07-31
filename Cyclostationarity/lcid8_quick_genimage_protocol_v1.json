@@ -1,0 +1,133 @@
+{
+  "name": "LCID8 minimal third-block GenImage AUROC screen",
+  "short_name": "lcid8_quick_genimage",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "status": "exploratory_quick_third_block_one_shot",
+  "objective": "Quickly determine whether dense mean-residual concentration adds GenImage ranking signal beyond the replicated stride-2 low_D1 baseline, without running the longer real-only threshold gate first.",
+  "claim_boundary": {
+    "allowed": "A one-shot within-GenImage AUROC screen on the already frozen third path-disjoint cohort.",
+    "forbidden": [
+      "calling this a pristine real-only discovery or formal external zero-shot result",
+      "changing LCID8 direction after labels or AUROC are read",
+      "fitting any score center, scale, sign, threshold, fusion, or hyperparameter on this cohort",
+      "using low_D1 or OW99 as newly real-only evidence; both are fake-informed diagnostics",
+      "accessing Chameleon, DDA-COCO, or BigGAN fake images",
+      "overwriting or rerunning a completed one-shot output"
+    ],
+    "lineage": "LCID8 was conceived after earlier fake-facing exploration. Its higher-is-more-fake direction is frozen here from the Schur-convex concentration/majorization hypothesis before this third cohort is opened. low_D1 and OW99 retain their explicit fake-informed diagnostic status."
+  },
+  "parents": {
+    "n1_checkpoint": {
+      "path": "outputs/realonly_srn_cpl_n1_dev/checkpoint.pt",
+      "sha256": "c2fdc4ea944da9e7d0b13dd2ea89c7c22125a180ca6abaea2538a939808def8f",
+      "model": "F",
+      "retraining": false
+    },
+    "n1_protocol": {
+      "path": "srn_cpl_n1_dev_protocol_v1.json",
+      "sha256": "636a800ec60fd5bbb05762384dd21ea9cf5dfa2946fed795483c290cb44087da"
+    },
+    "third_block_protocol": {
+      "path": "srn_level1_aggregation_third_block_protocol_v1.json",
+      "sha256": "7e93dbdb35baa88cbcda9b3048cd9c5ecc0c9e936bdcfb3ea8cd56c6f1246f68"
+    },
+    "third_block_runner": {
+      "path": "run_exploratory_srn_level1_aggregation_third_block.py",
+      "sha256": "735b85cbaf347875a0a87928930c78e901396c1c55a7be70e7f1b101d8063a1d",
+      "use": "frozen cohort enumeration, eligibility, historical path exclusion, content uniqueness, and selection digest only"
+    }
+  },
+  "cohort": {
+    "definition": "exactly the cohort frozen by the parent third-block protocol",
+    "real": "128 hash-selected unused BigGAN validation nature images",
+    "fake": "128 images from each of vqdm, sdv5, wukong, adm, glide, and midjourney",
+    "biggan_fake": 0,
+    "historical_exclusion": "path-disjoint from both existing 896-image blocks; union size exactly 1792",
+    "eligibility": "Pillow-readable after EXIF transpose with both sides at least 256",
+    "selection": "the parent fixed salted path-hash ordering; no new seed or candidate ordering",
+    "selection_digest": "computed and written on the one-shot run; not precomputed now because doing so would open the deferred target cohort"
+  },
+  "feature": {
+    "decode": "EXIF-transposed RGB, native deterministic 256x256 center crop, no resize, fixed luma",
+    "dense_stride": 1,
+    "dense_residual_shape": [4, 128, 128, 3],
+    "single_forward": "one dense frozen F forward per image returns both conditional mean and scale",
+    "LCID8_residual": "e=standardized target-mu_F; sigma is not used by LCID8",
+    "LCID8_window": "all circular forward 8x8 windows separately per origin and target; exact-zero windows remain c=0 in the fixed mean",
+    "LCID8_score": "mean of c=1-H(p)/log64 where p is normalized squared absolute mean residual within each window",
+    "LCID8_direction": "higher concentration is more fake-like, frozen from the majorization hypothesis before target access",
+    "diagnostic_subsample": [":", "::2", "::2", ":"],
+    "diagnostic_equivalence": "dense z[:,::2,::2,:] is exactly the old stride-2 token field because the F model is tokenwise; no interpolation or pooling",
+    "low_D1": "negative mean of fixed-df Student-t surprisal-minus-entropy d5(z) on the subsampled field",
+    "OW99": "negative mean of d5(min(abs(z),t5.ppf(0.995))) on the same subsampled field"
+  },
+  "evaluation": {
+    "primary": "LCID8",
+    "diagnostics": ["low_D1", "OW99"],
+    "diagnostic_status": "fake-informed; comparison only",
+    "score_fit_images": 0,
+    "threshold_calibration_images": 0,
+    "normalization": "none; AUROC is invariant to a positive affine score normalization",
+    "per_generator": "each 128-fake group versus the same 128 real images",
+    "macro": "unweighted mean of six per-generator AUROCs",
+    "minimum": "minimum of six per-generator AUROCs",
+    "pooled": "all 768 fake images versus the same 128 real images",
+    "reporting": "report every score and every generator; no post-result sign flip, score fusion, or candidate replacement",
+    "LCID8_advancement": {
+      "minimum_macro_auroc": 0.75,
+      "minimum_generator_auroc": 0.60,
+      "each_generator_strictly_above": 0.5,
+      "go": "all three requirements must pass; this is an exploratory Go threshold and has no confidence interval",
+      "no_go": "stop LCID8; do not flip its sign, change its 8x8 window, redefine its residual, or tune on this cohort"
+    }
+  },
+  "run_policy": {
+    "formal_target_run_in_current_implementation_turn": false,
+    "one_shot": true,
+    "overwrite": false,
+    "exclusive_lock": "outputs/exploratory_lcid8_quick_genimage/.run.lock",
+    "failure_action": "retain the result and do not tune on this cohort"
+  },
+  "outputs": {
+    "directory": "outputs/exploratory_lcid8_quick_genimage",
+    "files": [
+      "selection_manifest.csv",
+      "scores.csv",
+      "metrics.json",
+      "access_audit.json",
+      "report.md"
+    ]
+  },
+  "implementation": {
+    "runner": "run_exploratory_lcid8_quick_genimage.py",
+    "runner_sha256": "dce001c400d9e195b5ec0b77a5974fbc008982124cb4e6f98d38384aeb29e052",
+    "tests": "test_run_exploratory_lcid8_quick_genimage.py",
+    "tests_sha256": "867bb8220be6ed06372fde4e0a93247b3714b113dbc804b3f8df89b674b6eb3f",
+    "dependencies": {
+      "lcid8_core": {
+        "path": "cyclo_pilot/lcid8.py",
+        "sha256": "2b95ae9d32c013536716120f0f5d3ceadc043cc8f58c9d52a87dae4c82cad17d",
+        "performance_note": "circular 8x8 entropy is evaluated from local sums of e^2 and e^2 log(e^2); numerical equivalence to explicit windows was verified before any AUROC was produced"
+      },
+      "neural_core": {
+        "path": "cyclo_pilot/srn_cpl_neural.py",
+        "sha256": "3aa778aac14eec4eb83904973b1c88580ef65075d0c2f6594af190574a8a97d6"
+      },
+      "range_null": {
+        "path": "cyclo_pilot/srn_range_null.py",
+        "sha256": "515b98603dac154da9b6f789364ccf9b59600ec93d66029a2e8039a8cc074058"
+      },
+      "image_preprocessing": {
+        "path": "cyclo_pilot/csd.py",
+        "sha256": "a3d568d5cb079821f96617982e760fa84d0367161effcfa6c28f8a1c795090fb"
+      }
+    }
+  },
+  "deferred": {
+    "chameleon": "forbidden",
+    "dda_coco": "disabled",
+    "real_only_threshold_gate": "preserved as separate rigorous work and not run by this quick AUROC screen"
+  }
+}

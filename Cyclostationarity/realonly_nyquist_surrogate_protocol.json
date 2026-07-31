@@ -1,0 +1,89 @@
+{
+  "name": "Real-only Nyquist-loss surrogate projection",
+  "version": "1.0",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261461,
+  "objective": "Learn a signed detection direction without fake images by measuring how stable CISE-P3 conditional-spectrum residual features change when real images undergo explicit factor-2 and factor-4 antialiased downsample-upsample information loss.",
+  "parents": [
+    {"path": "run_realonly_nyquist_surrogate.py", "sha256": "159a823f53157c084657227c6080d541cf4ee68b6ecd74c05b8a81b6aef4ba06"},
+    {"path": "run_cise_p3_dev.py", "sha256": "47d6145f4eddc730e232e6f6fd4f79e1ebb2e5f4049a003ddf51add13c20bc39"},
+    {"path": "run_dmfa0.py", "sha256": "ac90a4f59fdc6f59c3c53db1a46306ad4f2db7aff75713d0ec53f8d3614eabab"},
+    {"path": "cyclo_pilot/conditional_spectral.py", "sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"},
+    {"path": "cyclo_pilot/codec_match.py", "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"},
+    {"path": "cise_p3_protocol.json", "sha256": "8c4c8e22bd2310f9001c6d9734d4ae7b52b64edb12636b2961e1e9e8569314dc"},
+    {"path": "outputs/cise_p3_dev/conditional_predictor.pt", "sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888"},
+    {"path": "outputs/realonly_visual_oc_expanded/real_manifest.csv", "sha256": "794ecc38891f0de373ed354b3cb97fc7f82174130a88691accf7071ce8db9110"},
+    {"path": "outputs/realonly_visual_oc_expanded/manifest_audit.json", "sha256": "55a2c81161b5ea8774f5442715d40e097dde1dbe9816c2634b1b7d7eefdcb282"}
+  ],
+  "deferred_test_parents": [
+    {"path": "outputs/cise_p3_dev/genimage_development_features.csv", "sha256": "0f8e4fe1a913c57b7b4c8a3678c7b72082bfba7d87e00638a8ae2e0fb24e0bc2"},
+    {"path": "outputs/cise_p3_confirmation/scores.csv", "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"},
+    {"path": "outputs/cise_p5_confirmation/scores.csv", "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"}
+  ],
+  "data": {
+    "real_metadata": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+    "genimage_features": "outputs/cise_p3_dev/genimage_development_features.csv",
+    "chameleon_block_a_features": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_features": "outputs/cise_p5_confirmation/scores.csv"
+  },
+  "predictor": {
+    "checkpoint": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "architecture": "frozen real-only CISE-P3 19-64-64-5 conditional mean predictor",
+    "refit": false,
+    "fake_images_used": 0,
+    "chameleon_images_used": 0
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "input_codec_control": "one common JPEG quality-75 4:2:0 roundtrip",
+    "surrogate_order": "center-cropped RGB is downsampled and upsampled before the same single final JPEG roundtrip",
+    "resampling_filter": "Pillow Lanczos",
+    "test_time_surrogate": false
+  },
+  "surrogate_projection": {
+    "training_data": "128 deterministically selected reference-fit real images per source",
+    "images_per_source": 128,
+    "factors": [2, 4],
+    "representation": "the frozen 45-dimensional CISE-P3 image residual summary",
+    "effect": "paired surrogate-minus-original median divided by reference-real MAD",
+    "stability_groups": "three real sources crossed with both factors",
+    "minimum_stable_effect": 0.10,
+    "maximum_real_source_shift": 1.0,
+    "weight": "common surrogate direction times capped minimum effect, L1 normalized",
+    "fake_directed_coordinate_selection": false
+  },
+  "surrogate_gate": {
+    "selected_coordinates_at_least": 3,
+    "each_factor_pair_auroc_at_least": 0.85,
+    "failure_action": "stop before reading any fake or Chameleon feature file"
+  },
+  "score": {
+    "primary": "S_nyquist_surrogate",
+    "standardization": "reference-real median and MAD",
+    "real_quantile": 0.95,
+    "threshold": "maximum source-specific higher 95th quantile",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.10,
+    "failure_action": "stop before reading any fake or Chameleon feature file"
+  },
+  "runtime": {"workers": 8},
+  "evaluation": {
+    "genimage": "fixed six-generator block after both real-only gates",
+    "chameleon": "two historical disjoint blocks, strict zero-shot for all current fitting and calibration",
+    "dda_coco": "excluded",
+    "method_change_after_results": false
+  },
+  "claim_boundary": {
+    "allowed": "test of whether an explicit real-image sampling-loss surrogate transfers as an AIGC-label-free detection direction",
+    "not_allowed": [
+      "claiming every generator necessarily equals Lanczos downsample-upsample",
+      "claiming causal identification of a particular U-Net layer",
+      "using GenImage or Chameleon labels to select coordinates, signs, or thresholds",
+      "using Chameleon real images for calibration"
+    ]
+  }
+}

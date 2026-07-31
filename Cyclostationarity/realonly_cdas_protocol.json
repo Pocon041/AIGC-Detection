@@ -1,0 +1,213 @@
+{
+  "name": "Real-only Conditional DCT Attenuation Surrogate",
+  "version": "D0-v1",
+  "frozen_at": "2026-07-30",
+  "locked": true,
+  "seed": 20261703,
+  "objective": "Test whether a real-image-only direction induced by analytic, high-band-only shaped DCT attenuation transfers to generated images while retaining a fixed internal-real threshold and strict zero-fit/zero-calibration Chameleon evaluation.",
+  "parents": [
+    {
+      "path": "cyclo_pilot/conditional_spectral.py",
+      "sha256": "0778f61ed738ff43160bbb1c8e0779c5041bdc5dde2c56dbb97a5bf539d2dd6f"
+    },
+    {
+      "path": "cyclo_pilot/codec_match.py",
+      "sha256": "8d815edcfa99bc67ffe1975f32d7fbf587afc3cb5e92efda5101fd9713270a32"
+    },
+    {
+      "path": "run_cise_p3_dev.py",
+      "sha256": "47d6145f4eddc730e232e6f6fd4f79e1ebb2e5f4049a003ddf51add13c20bc39"
+    },
+    {
+      "path": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+      "sha256": "794ecc38891f0de373ed354b3cb97fc7f82174130a88691accf7071ce8db9110"
+    },
+    {
+      "path": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv",
+      "sha256": "4bbdd08146a2cda65cb092c98eceb1ab97dde120e5223a05de806193b7022d41"
+    },
+    {
+      "path": "outputs/cise_p3_dev/real_only_features.csv",
+      "sha256": "5a51373e53db185135096ae8a98c4a630991336a6ebf40a8b6e8203c0e620b30"
+    },
+    {
+      "path": "outputs/cise_p3_dev/conditional_predictor.pt",
+      "sha256": "9dbc3b78c57488e21ff32486e24beb7b0671882c281b8076d38568afc1f73888"
+    }
+  ],
+  "deferred_test_parents": [
+    {
+      "path": "outputs/cise_p3_dev/genimage_development_features.csv",
+      "sha256": "0f8e4fe1a913c57b7b4c8a3678c7b72082bfba7d87e00638a8ae2e0fb24e0bc2"
+    },
+    {
+      "path": "outputs/cise_p3_confirmation/scores.csv",
+      "sha256": "60a3019b8d21f8d2ed4d827074be7d011c2c15ccf24ae6e574e7dae130b886a5"
+    },
+    {
+      "path": "outputs/cise_p5_confirmation/scores.csv",
+      "sha256": "76d553b471fbb3dce6d09c3effbbfa6fcdcbaaadb3eb92f854d4777770dc8bd0"
+    },
+    {
+      "path": "outputs/cise_p3_dev/projection.npz",
+      "sha256": "c7085a911fb36397cd82eb7809068a26e9b70ab3722e13cb3d0da106babce799"
+    }
+  ],
+  "data": {
+    "real_manifest": "outputs/realonly_visual_oc_expanded/real_manifest.csv",
+    "real_features": "outputs/realonly_nyquist_surrogate/expanded_real_original_features.csv",
+    "old_p3_real_pool": "outputs/cise_p3_dev/real_only_features.csv",
+    "predictor_checkpoint": "outputs/cise_p3_dev/conditional_predictor.pt",
+    "genimage_features": "outputs/cise_p3_dev/genimage_development_features.csv",
+    "chameleon_block_a_features": "outputs/cise_p3_confirmation/scores.csv",
+    "chameleon_block_b_features": "outputs/cise_p5_confirmation/scores.csv",
+    "historical_fake_directed_p3_projection": "outputs/cise_p3_dev/projection.npz"
+  },
+  "exclusion": {
+    "rule": "Before any CDAS role is used, hash every image in the complete old P3 real pool and exclude every expanded-real row whose content_id is in that set; exact canonical paths are also excluded.",
+    "old_p3_content_hash_set_sha256": "1083863311a9ecfd2fa7dbd4e73965f21432997b1b29efdca29ed1abb8ad0809",
+    "expected_excluded_count": 312,
+    "expected_remaining_counts": {
+      "coco_train": {
+        "heldout_gate": 116,
+        "reference_fit": 585,
+        "threshold_calibration": 236
+      },
+      "imagenet": {
+        "heldout_gate": 105,
+        "reference_fit": 494,
+        "threshold_calibration": 208
+      },
+      "lsun": {
+        "heldout_gate": 127,
+        "reference_fit": 635,
+        "threshold_calibration": 254
+      }
+    }
+  },
+  "data_split": {
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun"
+    ],
+    "canonical_path": "absolute Windows path, separators normalized to slash, Unicode NFC, casefold",
+    "sort_key": "unseeded sha256(canonical_path UTF-8)",
+    "direction_fit_images_per_source": 256,
+    "surrogate_gate_images_per_source": 64,
+    "threshold_images_per_source": 64,
+    "heldout_images_per_source_at_least": 105,
+    "near_duplicate_rule": "8x8 DCT pHash cross-role Hamming distance at most 2 is a pre-feature failure",
+    "fake_images": 0,
+    "chameleon_images": 0
+  },
+  "preprocessing": {
+    "resolution": 256,
+    "input": "center crop followed by one common JPEG quality-75 4:2:0 roundtrip",
+    "luma": "unchanged frozen codec_match.rgb_to_luma",
+    "patch_size": 16,
+    "patch_stride": 16,
+    "window": "two-dimensional Hann",
+    "transform": "orthonormal DCT of patch-mean-centered windowed patch"
+  },
+  "attenuation": {
+    "normalized_frequency": "sqrt((u/15)^2+(v/15)^2)/sqrt(2)",
+    "cutoff": 0.45,
+    "span": 0.55,
+    "response": "1 below cutoff; exp(-lambda*((f-0.45)/0.55)^2) at or above cutoff",
+    "lambdas": [
+      0.5,
+      1.0
+    ],
+    "context_contract": "reuse the original 19D context elementwise; only recompute the frozen 5D target from attenuated DCT power",
+    "forbidden": [
+      "inverse DCT",
+      "pixel reconstruction",
+      "second patching/windowing pass",
+      "second JPEG pass"
+    ]
+  },
+  "fresh_backbone_gate": {
+    "data": "surrogate_gate original images only",
+    "per_source_aggregate_conditional_mse_strictly_below_unconditional": true,
+    "targets_improved_at_least": 4,
+    "failure_action": "stop before touching any deferred file"
+  },
+  "projection": {
+    "fit_data": "source-balanced direction_fit original/shaped pairs only",
+    "feature_dimension": 45,
+    "minimum_stable_effect": 0.1,
+    "maximum_real_source_shift": 1.0,
+    "effect_cap": 1.0,
+    "weight_normalization": "L1",
+    "fake_directed_projection_reused": false
+  },
+  "surrogate_gate": {
+    "selected_coordinates_at_least": 3,
+    "primary_blocking_lambda": 1.0,
+    "sensitivity_reporting_lambda": 0.5,
+    "each_lambda_pooled_auroc_at_least": 0.75,
+    "each_source_lambda_paired_win_fraction_at_least": 0.6,
+    "each_source_primary_median_increment": "strictly greater than zero",
+    "interpretation": "implementation and sensitivity positive control only; not mechanism evidence"
+  },
+  "matched_flat_control": {
+    "definition": "for each patch, flat high-band gain sqrt(sum(A_lambda^2*C^2)/sum(C^2)); low/mid coefficients unchanged",
+    "degenerate_high_band_energy_at_most": 1e-12,
+    "degenerate_gain": 1.0,
+    "maximum_relative_energy_error": 1e-10,
+    "primary_blocking_lambda": 1.0,
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 20261739,
+    "gate": "every source median shaped-minus-flat score strictly positive and the source-stratified equal-source mean-median bootstrap lower 95% percentile bound strictly positive",
+    "blocking_for_detector": false,
+    "failure_label": "generic high-frequency attenuation surrogate",
+    "pass_label": "radially-shaped attenuation sensitive"
+  },
+  "score": {
+    "name": "S_CDAS",
+    "clip_robust_coordinates": [-8.0, 8.0],
+    "scale_floor": 1e-6,
+    "real_quantile": 0.95,
+    "quantile_method": "higher",
+    "threshold": "maximum of source-specific calibration quantiles",
+    "comparison": ">"
+  },
+  "real_only_gate": {
+    "heldout_overall_fpr_at_most": 0.05,
+    "heldout_each_source_fpr_at_most": 0.1,
+    "wilson_95_ci": "report only",
+    "leave_one_source_out_threshold": "report only, not blocking"
+  },
+  "downstream": {
+    "manual_unlock_required_after_pass": true,
+    "default_execution": "write a hash-bound real-only PASS checkpoint and stop",
+    "genimage_macro_auroc_at_least": 0.75,
+    "genimage_minimum_generator_auroc_at_least": 0.58,
+    "chameleon_a_auroc_at_least": 0.6,
+    "chameleon_b_auroc_at_least": 0.6,
+    "dda_coco": "excluded",
+    "chameleon_claim": "strict zero-fit and zero-calibration for CDAS, but historically viewed by the project"
+  },
+  "posthoc_alignment": {
+    "access": "only after detector freeze and explicit downstream unlock",
+    "historical_p3_cosine_at_least": 0.5,
+    "generators_with_positive_surrogate_cosine_at_least": 5,
+    "median_generator_surrogate_cosine_at_least": 0.25,
+    "blocking_for_detector": false
+  },
+  "runtime": {
+    "workers": 8,
+    "target_wall_clock_minutes_at_most": 30,
+    "reuse_original_45d_features": true,
+    "recompute_only_real_surrogate_tokens": true
+  },
+  "boundaries": {
+    "fake_images_used_for_fit_or_calibration": 0,
+    "chameleon_images_used_for_fit_or_calibration": 0,
+    "positive_control_is_not_a_generator_simulation": true,
+    "no_unet_layer_or_nyquist_causal_identification_claim": true,
+    "matched_flat_failure_changes_mechanism_label_not_detector": true,
+    "external_fixed_threshold_has_no_conformal_fpr_guarantee": true
+  }
+}

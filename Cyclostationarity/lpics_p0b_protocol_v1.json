@@ -1,0 +1,274 @@
+{
+  "name": "LPICS P0b nuisance-orthogonal descriptor contrast real-only gate",
+  "short_name": "realonly_lpics_p0b",
+  "version": "1.0-frozen",
+  "frozen_at": "2026-07-31",
+  "locked": true,
+  "preregistration_status": "Frozen after the real-only P0 audit and before any fake, GenImage fake, or Chameleon access for P0b.",
+  "objective": "Test whether a 90-dimensional image-level LPICS shape descriptor contains a source-stable phase-dependent alias direction after removing the complete real-derived matched-direct low-pass nuisance span.",
+  "claim_boundary": {
+    "allowed": "A real-only, residual-domain mechanism pilot for a nuisance-orthogonal LPICS descriptor score, with independent intervention, source-generalization, translation, and real-FPR gates.",
+    "not_allowed": [
+      "claiming that Nyquist theory guarantees one fixed artifact in every generated final image",
+      "interpreting generic low-pass sensitivity as phase-dependent alias evidence",
+      "using energy or log-trace coordinates in the P0b primary descriptor",
+      "flipping source-phase directions to improve agreement",
+      "choosing numerical rank or projection tolerances from observed effect sizes",
+      "using any fake, GenImage fake, Chameleon, or DDA-COCO sample for fitting, model selection, calibration, thresholding, gate repair, or protocol revision"
+    ]
+  },
+  "parents": {
+    "lpics_p0_protocol": {
+      "path": "lpics_p0_protocol_v1.json",
+      "sha256": "a8030b1d37a46240951dec27ee581af1b05650e4a7f6d3db3efadb50a8d92425"
+    },
+    "lpics_p0_real_metrics": {
+      "path": "outputs/realonly_lpics_p0/real_only_metrics.json",
+      "sha256": "159edbcd87d7a688121cb61f92b93ffd1b31ffefe1e8049afb82bf06ce4ba807",
+      "fake_or_chameleon_access_count": 0
+    },
+    "lpics_p0_real_crosswalk": {
+      "path": "outputs/realonly_lpics_p0/real_crosswalk.csv",
+      "file_sha256": "64a076aecd148d5b0f3fb1d1d62b1ed493ceff69430079716495d34c4c48f6de",
+      "registered_manifest_sha256": "65b2315d7c362ee56ed82af279273768cd61e6e1bd6e1afa090c506991393b10",
+      "rows": 720,
+      "all_registered_real": true
+    },
+    "inherited_parent_artifacts": {
+      "cits_manifest": {
+        "path": "outputs/realonly_cits/real_manifest.csv",
+        "sha256": "00aac77cd997327896bf2b72f77bb1b0ccc189d109111e06a96eda908de64cf3"
+      },
+      "cits_real_metrics": {
+        "path": "outputs/realonly_cits/real_only_metrics.json",
+        "sha256": "3d3b861e69ba24c89abd4d6d94395f16635e8839c9528f23babeb7f803f001fe"
+      },
+      "cimc_mechanism_manifest": {
+        "path": "outputs/realonly_cimc_mechanism_screen_v1_1/mechanism_screen_real_manifest.csv",
+        "sha256": "c72c93b75f488af68bf49abf4b2c77847b9b284e75244c7ad65c4abb33906616"
+      },
+      "predictor_checkpoint": {
+        "path": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+        "sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142"
+      },
+      "cits_cache": "outputs/realonly_cits/cache_real",
+      "cimc_raw_cache": "outputs/cache/cimc_mini_v1_1_raw"
+    }
+  },
+  "data": {
+    "manifest_and_split": "Inherit the P0 registered real crosswalk without row replacement or role reassignment.",
+    "required_label": "real",
+    "sources": [
+      "imagenet",
+      "coco_train",
+      "lsun",
+      "flickr2k_hr",
+      "div2k_train_hr"
+    ],
+    "roles_per_source": {
+      "scale_fit": 64,
+      "predictor_gate": 32,
+      "reference_fit": 16,
+      "direction_fit": 16,
+      "intervention_gate": 16
+    },
+    "role_use": {
+      "scale_fit": "fit the original-view descriptor center and covariance whitener only",
+      "direction_fit": "fit x/B/R source effects, the matched-direct nuisance span, and the phase-alias direction only",
+      "intervention_gate": "independent full-model mechanism gate and held-source paired-win evaluation",
+      "reference_fit": "freeze the internal real threshold from original views only",
+      "predictor_gate": "held-out source-wise real FPR and actual one-pixel translation audit"
+    },
+    "cross_role_path_or_content_overlap_allowed": false,
+    "genimage_fake_access": "forbidden_in_P0b",
+    "chameleon_access": "forbidden_in_P0b",
+    "dda_coco": "disabled"
+  },
+  "inherited_operator": {
+    "statement": "All P0 residual-map construction, frozen residual standardization, crop, subbands, four actual partition origins, Haar range/null transform, local covariance construction, matched multirate x/B/R definitions, analytic identities, and invalid-patch semantics remain unchanged.",
+    "subbands": [
+      "j1_D",
+      "j1_H",
+      "j1_V",
+      "j2_D",
+      "j2_H",
+      "j2_V",
+      "j3_D",
+      "j3_H",
+      "j3_V"
+    ],
+    "analysis_shape": [9, 128, 128],
+    "partition_origins_yx": [[0, 0], [0, 1], [1, 0], [1, 1]],
+    "local_covariance_shrinkage_rho": 0.1,
+    "local_covariance_trace_valid_minimum": 1e-8,
+    "matched_multirate_views": ["x", "B", "R00", "R01", "R10", "R11"],
+    "phase_order": ["r00", "r01", "r10", "r11"],
+    "required_fp64_multirate_identity_tolerance": 1e-12
+  },
+  "descriptor": {
+    "name": "LPICS all-origin shape-quantile descriptor",
+    "primary_bank": "shape_only",
+    "dimension": 90,
+    "dimension_identity": "9 subbands * 2 ALR shape coordinates * 5 quantiles",
+    "shape_coordinates": [
+      "log(lambda_max/lambda_min)",
+      "log(lambda_mid/lambda_min)"
+    ],
+    "quantiles": [0.1, 0.25, 0.5, 0.75, 0.9],
+    "quantile_method": "numpy_linear",
+    "layout": "subband-major, then shape-coordinate-major, then quantile-major",
+    "pooling": "within each subband and coordinate, pool valid patches over all four partition origins and all sampled spatial cells before taking quantiles",
+    "invalid_patches_in_quantiles": "excluded; invalid ratios remain separate numerical audit quantities",
+    "energy_or_logtrace_features_in_primary_score": false,
+    "numeric_dtype": "float64",
+    "spatial_stride_on_coarse_grid": {
+      "scale_fit_original": 4,
+      "direction_fit_x_B_R": 4,
+      "intervention_gate_x_B_R": 1,
+      "reference_fit_original": 1,
+      "predictor_gate_original_and_translation": 1
+    }
+  },
+  "descriptor_cache": {
+    "version": "lpics-p0b-descriptor-v1",
+    "root": "outputs/realonly_lpics_p0b/cache_descriptors",
+    "identity_fields": [
+      "input content sha256",
+      "view kind: original or analytic",
+      "spatial stride",
+      "frozen descriptor quantiles and layout",
+      "inherited P0 representation subset",
+      "P0 protocol sha256",
+      "all descriptor and operator implementation sha256 values"
+    ],
+    "artifact_format": "npz",
+    "write_policy": "atomic temporary-file replacement",
+    "read_policy": "strict full-fingerprint validation; any missing or unequal identity field is a cache miss",
+    "stale_cache_reuse": false
+  },
+  "real_whitener": {
+    "fit_role": "scale_fit original view only",
+    "source_weighting": "equal; fixed equal image counts make the pooled 320-row fit source-balanced",
+    "center": "arithmetic mean of the raw 90D descriptors",
+    "empirical_covariance": "unbiased covariance of raw centered 90D descriptors",
+    "coordinate_standardization": false,
+    "trace_preserving_shrinkage_rho": 0.2,
+    "regularized_covariance": "Sigma=(1-rho)*S+rho*trace(S)/90*I",
+    "ridge": 0.0,
+    "covariance_trace_minimum": 1e-12,
+    "trace_failure_rule": "fail if trace(S) is non-finite or <= 1e-12",
+    "whitening": "symmetric FP64 inverse square root of Sigma",
+    "score_center": "the same scale_fit original-view center",
+    "refit_after_gate_results": false
+  },
+  "nuisance_span": {
+    "fit_role": "direction_fit",
+    "direct_effect_per_source": "n_s = mean_i W[f(B_i)-f(x_i)] within source s",
+    "normalization_before_svd": "each of the five n_s vectors is divided by its Euclidean norm before stacking",
+    "effect_norm_tolerance": 1e-12,
+    "zero_or_nonfinite_effect": "protocol failure",
+    "matrix_layout": "5 source rows by 90 descriptor columns",
+    "svd_rank_tolerance": "tol=max(matrix.shape)*eps_float64*s_max",
+    "rank_equivalence": "the standard numpy.linalg.matrix_rank SVD rule",
+    "effect_dependent_rank_tuning": false,
+    "basis": "retained rows Vh_r of Vh from N=U*diag(s)*Vh, for singular values strictly greater than tol",
+    "projector": "P_perp=I-Vh_r^T*Vh_r",
+    "orthogonality_error_definition": "for each projected alias effect, max absolute dot with a nuisance-basis row divided by max(projected effect norm, 1e-12)",
+    "maximum_absolute_projector_orthogonality_error": 1e-10
+  },
+  "alias_direction": {
+    "fit_role": "direction_fit",
+    "raw_effect_per_source_phase": "a_sp = mean_i W[f(R_p,i)-f(B_i)] for each of 5 sources and 4 phases",
+    "projected_effect": "a_perp_sp=P_perp*a_sp",
+    "effect_norm_tolerance": 1e-12,
+    "retention": "norm(a_perp_sp)/norm(a_sp)",
+    "minimum_retention_each_of_20_source_phase_cells": 0.25,
+    "cell_unit_vector": "u_sp=a_perp_sp/norm(a_perp_sp)",
+    "aggregation": "normalize the equal-weight arithmetic mean of all 20 u_sp vectors",
+    "source_phase_cell_weights": "exactly 1/20 each",
+    "sign_flipping": false,
+    "passive_score": "T(x)=v^T P_perp W[f(x)-center]",
+    "score_clamping": false,
+    "zero_or_nonfinite_required_vector": "protocol failure"
+  },
+  "direction_stability_gate": {
+    "leave_one_cell_out_definition": "for every source-phase cell c, form v_minus_c by normalizing the equal-weight mean of the other 19 fixed-sign unit projected effects, then compute dot(u_c,v_minus_c)",
+    "minimum_leave_one_cell_out_cosine_each_cell": 0.2,
+    "all_20_cells_required": true,
+    "posthoc_sign_alignment": false
+  },
+  "loso_gate": {
+    "folds": 5,
+    "held_source_model_exclusion": "exclude every scale_fit and direction_fit row of the held source from center, covariance, whitening, nuisance-span, and common-direction fitting",
+    "training_sources_per_fold": 4,
+    "training_alias_cells_per_fold": 16,
+    "held_source_cosine_role": "use held-source direction_fit only after fitting the fold; project each held phase effect with the training nuisance projector and compare its fixed-sign unit direction with the training common direction",
+    "minimum_held_source_phase_cosine": 0.2,
+    "held_source_paired_win_role": "score held-source intervention_gate B/R pairs with the fold model",
+    "minimum_held_source_phase_paired_win_rate": 0.7,
+    "ties_in_paired_win": 0.5,
+    "all_5_sources_and_4_phases_required": true,
+    "held_source_adaptation": false
+  },
+  "independent_mechanism_gate": {
+    "role": "intervention_gate",
+    "model": "the full five-source model frozen from scale_fit and direction_fit",
+    "alias_auc_definition": "AUROC with B negative and each R_p positive",
+    "generic_lowpass_discriminability": "max(AUROC(x,B),1-AUROC(x,B))",
+    "minimum_alias_auc_each_phase": 0.8,
+    "minimum_alias_auc_minus_generic_lowpass": 0.2,
+    "movement_ratio": "median_abs(T(B)-T(x))/median_over_images_and_phases_abs(T(R_p)-T(B))",
+    "maximum_movement_ratio": 0.5,
+    "minimum_paired_win_rate_each_source_phase": 0.7,
+    "ties_in_auc": 0.5,
+    "ties_in_paired_win": 0.5,
+    "all_required": true
+  },
+  "numerical_gate": {
+    "inherit_p0_invalid_patch_accounting": true,
+    "maximum_invalid_ratio_any_subband_on_fit_or_gate": 0.05,
+    "maximum_invalid_ratio_all_image_subband_patch_combinations": 0.01,
+    "translation_audit_role": "predictor_gate fixed first two images per source",
+    "translation_shifts_yx": [[1, 0], [0, 1], [1, 1]],
+    "translation_boundary": "the same circular shift and all-origin dense descriptor convention as P0",
+    "maximum_absolute_passive_score_difference": 1e-8
+  },
+  "threshold": {
+    "prerequisite": "all analytic, whitening, nuisance, retention, leave-one-cell-out, LOSO, independent-mechanism, numerical, and translation gates pass",
+    "calibration_role": "reference_fit original view",
+    "images_per_source": 16,
+    "source_quantile": 0.95,
+    "quantile_method": "higher",
+    "fixed_threshold": "maximum of five source-specific empirical quantiles",
+    "positive_comparison": "score > threshold",
+    "retuning_after_external_results": false
+  },
+  "heldout_real_gate": {
+    "role": "predictor_gate original view",
+    "images_per_source": 32,
+    "source_macro_fpr_at_most": 0.05,
+    "each_source_fpr_at_most": 0.1,
+    "all_required": true
+  },
+  "failure_semantics": {
+    "any_gate_failure_label": "LPICS P0b nuisance-orthogonal descriptor direction not established",
+    "scientific_interpretation": "The tested LPICS linear nuisance-null descriptor route failed; this is not a rejection of every Nyquist-surrogate mechanism.",
+    "next_route": "Stop P0b without accessing fake data and pivot to the preregistered SRN-CPL family.",
+    "gate_lowering_or_fake_directed_repair": false
+  },
+  "execution_order": [
+    "verify this protocol hash at run start and verify every inherited parent artifact and registered-real crosswalk hash",
+    "prove every selected row is registered real and report zero fake or Chameleon accesses",
+    "reuse the inherited FP64 matched-multirate identity tests",
+    "extract and cache the frozen 90D shape-only descriptors with role-specific strides",
+    "fit the full original-real center and raw-covariance whitener on scale_fit only",
+    "fit five unit-normalized direct effects, the machine-rank nuisance span, and twenty fixed-sign projected alias cells on direction_fit only",
+    "apply retention and leave-one-cell-out cosine gates",
+    "fit and evaluate all five strictly source-held-out LOSO models",
+    "apply the full-model independent mechanism gate on intervention_gate",
+    "apply inherited invalid-patch and actual one-pixel translation gates",
+    "only if every preceding gate passes, freeze the worst-source real threshold on reference_fit originals",
+    "apply the source-wise real FPR gate on predictor_gate originals",
+    "if any P0b gate fails, stop and pivot to SRN-CPL without opening fake, GenImage fake, or Chameleon data"
+  ]
+}
