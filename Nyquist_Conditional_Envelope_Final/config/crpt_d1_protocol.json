@@ -1,0 +1,157 @@
+{
+  "name": "CRPT-D1 multi-real-source fixed-pivot confirmation",
+  "version": "1.0",
+  "frozen_at": "2026-07-29",
+  "locked": true,
+  "seed": 20260901,
+  "objective": "Test whether adding an untouched COCO-train real source to the unchanged CRPT pivot improves fixed-threshold transport while retaining generator-level performance on GenImage and transferring to paired DDA-COCO.",
+  "parent": {
+    "e0_protocol": "crpt_e0_protocol.json",
+    "e0_protocol_sha256": "53dfb6187756888f3cfcb9d33f967d2a86a0c0f52cb9d26e5fe634a251fb88a6",
+    "e0_real_metrics": "outputs/crpt_e0_real_gate/metrics.json",
+    "e0_real_metrics_sha256": "0ef78b33539b5854f6dbc2963e1305a7528da4cf30d12829436ff72007ec8755",
+    "e0_reference": "outputs/crpt_e0_real_gate/reference.npz",
+    "e0_reference_sha256": "d532224947d66ef8d177a85efbd2f572e94c392a8241e2644327a73a1643a770",
+    "e0_frozen_reference": "outputs/crpt_e0_real_gate/frozen_reference.json",
+    "e0_frozen_reference_sha256": "cd5242184fa4267fabd1b08084a9d9523ecebdd8b1b794e4e5e8f1eabfdcac77",
+    "e0_chameleon_manifest": "outputs/crpt_e0_chameleon/manifest.json",
+    "e0_chameleon_manifest_sha256": "f9902e0cc85ee1c591d1324c6f4d6b07b01e06b5a8b58cfdc352583280323001",
+    "e0_chameleon_metrics": "outputs/crpt_e0_chameleon/metrics.json",
+    "e0_chameleon_metrics_sha256": "1ffa81d22546a2c1b8c8319b8110f65166306b29be7ce597a62aae3f8899d770",
+    "checkpoint": "outputs/csd_full_v4_imagenet_1k/full_map_predictor_checkpoint.pt",
+    "checkpoint_sha256": "534bef3e5597ff6bdc101b9fc085146c737ee8be2b9119ba615fb1bf78aed142",
+    "d0_protocol": "d0_protocol_v1.json",
+    "d0_protocol_sha256": "33817a47e5a447a9bea0b26ef8cc1a35c9a86ce0ded804cc5f3ea9714f3d5c96",
+    "imagenet_split": "outputs/csd_full_v4_imagenet_1k/split_manifest.json",
+    "imagenet_split_sha256": "7d66e871772c3d2139a1deede477a6731d8e03130513d973d2734989daa89e33",
+    "lsun_split": "outputs/csd_full_v3_lsun_real/split_manifest.json",
+    "lsun_split_sha256": "27b99e798a7a012d7890e518ec1088e6b8baa9a33258fca299541fadff5fcace",
+    "baseline_references": "outputs/scpg_v4_1k_genimage/references.npz",
+    "baseline_references_sha256": "4a688ed4f33b97de7f86be5df9b5804c4b6658927eea071ce91db1bfb3b17d3a",
+    "genimage_manifest": "outputs/scpg_v2_genimage/manifest.json",
+    "genimage_manifest_sha256": "5f231c1d946ed24e7c2f29b1c5022a7c9e63bcd23b80c112b3c20c93a1763844"
+  },
+  "data": {
+    "coco_train_real_root": "D:\\COCO\\train2017",
+    "coco_val_real_root": "D:\\COCO\\val2017",
+    "dda_coco_root": "D:\\DDA-COCO\\DDA-COCO",
+    "dda_generators": [
+      "FLUX.1",
+      "sd-vae-ft-ema",
+      "sd-vae-ft-mse",
+      "sdxl-vae",
+      "stable-diffusion-2-1",
+      "stable-diffusion-3.5-large"
+    ],
+    "coco_real_only_counts": {
+      "reference_fit": 128,
+      "threshold_calibration": 128,
+      "heldout_gate": 128
+    },
+    "dda_paired_count_per_group": 256,
+    "selection": "score-blind seeded filename-paired sample from the 4969 names common to COCO-val and all six DDA generators",
+    "exact_content_exclusion": "all E0 parent manifests and selected Chameleon E0 images"
+  },
+  "preprocessing": {
+    "input_resolution": 256,
+    "spatial_operation": "center crop without resize",
+    "codec_control": "common JPEG quality 75, 4:2:0, non-progressive roundtrip",
+    "wavelet_and_predictor_unchanged_from_e0": true,
+    "excluded_border_pixels": 32
+  },
+  "pivot": {
+    "features_and_weights_unchanged_from_e0": true,
+    "residual_clip": 8.0,
+    "covariance_spatial_stride": 4,
+    "spatial_lags": [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [1, -1],
+      [2, 0],
+      [0, 2],
+      [2, 2],
+      [2, -2],
+      [4, 0],
+      [0, 4]
+    ],
+    "epsilon": 1e-08,
+    "reference_fit": "equal 128-image contribution from ImageNet, LSUN, and COCO-train real",
+    "center": "pooled three-source real median",
+    "scale": "1.4826 pooled three-source real MAD",
+    "mad_floor": 1e-06,
+    "winsorized_squared_cap": 25.0,
+    "score": "equal mean of the same five winsorized squared standardized features",
+    "threshold": "maximum of source-specific ImageNet, LSUN, and COCO-train real 95th higher quantiles",
+    "alpha": 0.05
+  },
+  "real_only_gate": {
+    "fake_images_read_before_gate": 0,
+    "heldout_sources": {
+      "imagenet": {
+        "manifest_key": "test_real",
+        "count": 128
+      },
+      "lsun": {
+        "manifest_key": "pred_validation",
+        "count": 64
+      },
+      "coco_train": {
+        "manifest_key": "heldout_gate",
+        "count": 128
+      }
+    },
+    "heldout_source_fpr_max": 0.10,
+    "heldout_overall_fpr_max": 0.075,
+    "failure_label": "D1 multi-source fixed pivot not established"
+  },
+  "dda_coco_primary": {
+    "paired_bootstrap_replicates": 5000,
+    "primary_metric": "macro AUROC of frozen D1 T_CRPT across six DDA generators",
+    "secondary_metrics": [
+      "minimum generator AUROC",
+      "macro fixed-threshold balanced accuracy",
+      "paired macro AUROC delta D1 minus E0",
+      "paired macro AUROC delta D1 minus T_GM"
+    ],
+    "gates": {
+      "macro_auc_lower_ci_above": 0.55,
+      "fixed_coco_real_fpr_at_most": 0.10,
+      "macro_fixed_threshold_balanced_accuracy_above": 0.55,
+      "D1_minus_E0_noninferiority_lower_ci_above": -0.02,
+      "D1_minus_T_GM_lower_ci_above": 0.0
+    }
+  },
+  "genimage_mandatory_report": {
+    "role": "development diagnostic; required in every D1 report",
+    "manifest_split": "validation",
+    "real_count": 128,
+    "fake_count_per_generator": 128,
+    "generators": [
+      "vqdm",
+      "sdv5",
+      "wukong",
+      "adm",
+      "glide",
+      "midjourney"
+    ],
+    "required_metrics": [
+      "per-generator AUROC",
+      "Macro-AUROC",
+      "minimum generator AUROC",
+      "fixed-threshold FPR, TPR, and balanced accuracy",
+      "D1 versus E0 paired differences"
+    ],
+    "not_an_independent_confirmation": true
+  },
+  "claim_boundary": {
+    "allowed": "D1 evidence for or against improved fixed-threshold transport from adding one score-blind real source while keeping the CRPT operator unchanged",
+    "not_allowed": [
+      "reusing Chameleon E0 for D1 model or threshold selection",
+      "independent final confirmation on GenImage",
+      "universal open-world FPR control",
+      "causal Nyquist or U-Net attribution",
+      "post-hoc score weighting from DDA labels"
+    ]
+  }
+}

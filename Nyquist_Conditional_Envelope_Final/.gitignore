@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+outputs/
+cache/
+data/
+*.csv
+*.npz
+!results/*.json

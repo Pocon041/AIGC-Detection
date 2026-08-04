@@ -1,0 +1,52 @@
+{
+  "status": "PHASE_INNOVATION_JOINT_REAL_ONLY_PILOT",
+  "fit_fake_count": 0,
+  "training_real_count": 3072,
+  "clusters": 16,
+  "selected": 131,
+  "selected_spectral": 24,
+  "selected_wavelet_base": 101,
+  "selected_phase": 6,
+  "threshold_definition": "95th percentile of real-fit scores",
+  "threshold_real95": 2.214587380111337,
+  "datasets": {
+    "genimage": {
+      "auroc": 0.7815450032552085,
+      "ap": 0.9531744494652239,
+      "macro_auroc": 0.7815450032552084,
+      "minimum_generator_auroc": 0.60107421875,
+      "by_generator": {
+        "adm": 0.76715087890625,
+        "glide": 0.982666015625,
+        "midjourney": 0.83062744140625,
+        "sdv5": 0.7646484375,
+        "vqdm": 0.60107421875,
+        "wukong": 0.74310302734375
+      },
+      "balanced_accuracy_real95": 0.6536458333333334,
+      "tpr_real95": 0.3776041666666667,
+      "tnr_real95": 0.9296875
+    },
+    "chameleon_a": {
+      "auroc": 0.7090225219726562,
+      "ap": 0.6934705979281748,
+      "balanced_accuracy_real95": 0.6279296875,
+      "tpr_real95": 0.419921875,
+      "tnr_real95": 0.8359375
+    },
+    "chameleon_b": {
+      "auroc": 0.6587638854980469,
+      "ap": 0.6471908959285662,
+      "balanced_accuracy_real95": 0.5888671875,
+      "tpr_real95": 0.36328125,
+      "tnr_real95": 0.814453125
+    },
+    "chameleon_combined": {
+      "auroc": 0.6843891143798828,
+      "ap": 0.6700531076379249,
+      "balanced_accuracy_real95": 0.6083984375,
+      "tpr_real95": 0.3916015625,
+      "tnr_real95": 0.8251953125
+    }
+  }
+}
