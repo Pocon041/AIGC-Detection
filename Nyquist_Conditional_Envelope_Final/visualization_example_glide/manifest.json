@@ -1,0 +1,11 @@
+{
+  "sample": "D:\\Genimage-Tiny\\imagenet_glide\\train\\ai\\GLIDE_1000_200_09_998_glide_00115.png",
+  "factor_views": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "checkpoint": "full_map_predictor_checkpoint.pt",
+  "images_contain_text": false
+}

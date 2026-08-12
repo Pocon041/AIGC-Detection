@@ -1,0 +1,11 @@
+{
+  "sample": "D:\\Genimage-Tiny\\imagenet_ai_0424_wukong\\val\\ai\\81_wukong_image198.png",
+  "factor_views": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "checkpoint": "full_map_predictor_checkpoint.pt",
+  "images_contain_text": false
+}
